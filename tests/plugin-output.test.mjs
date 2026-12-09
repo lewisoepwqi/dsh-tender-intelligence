@@ -30,6 +30,25 @@ function pluginHarness(dataDir, configDir = `${root}config/examples`) {
   return { tools, skills }
 }
 
+test('DSH tools observe human source saves immediately through the active config version', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ti-plugin-active-config-'))
+  const dataDir = join(dir, 'data')
+  const configStoreDir = join(dataDir, 'config-store')
+  const { tools } = pluginHarness(dataDir)
+  const exec = { signal: new AbortController().signal }
+  await tools.get('tender_sources').execute({}, exec)
+  const { initializeConfigStore, getCurrentConfigVersion } = await import('../src/core/config-proposals.mjs')
+  const { saveManagedSource } = await import('../src/core/source-admin.mjs')
+  await initializeConfigStore({ sourceConfigDir: join(root, 'config/examples'), storeDir: configStoreDir, createdBy: 'test-admin' })
+  const current = await getCurrentConfigVersion(configStoreDir)
+  await saveManagedSource({
+    sourceConfigDir: join(root, 'config/examples'), storeDir: configStoreDir, actor: 'admin', expectedCurrentVersionId: current.versionId,
+    source: { id: 'runtime-new', name: '运行时新来源', adapter: 'static-html', role: 'original_publisher', baseUrl: 'https://example.com', allowedHosts: ['example.com'], enabled: false, accessReview: { status: 'pending_review' } },
+  })
+  const sources = await tools.get('tender_sources').execute({}, exec)
+  assert.ok(sources.sources.some(source => source.id === 'runtime-new'))
+})
+
 test('DSH source and review tool outputs are lossless JSON when optional fields are absent', async () => {
   const dataDir = await mkdtemp(join(tmpdir(), 'ti-plugin-output-'))
   const { tools } = pluginHarness(dataDir)
@@ -66,8 +85,10 @@ test('all six DSH tools render lossless JSON and no tool can write human decisio
 
   const { tools } = pluginHarness(dataDir, configDir)
   assert.deepEqual([...tools.keys()].sort(), [
-    'tender_import_snapshot', 'tender_review_list', 'tender_run', 'tender_semantic_review', 'tender_sources', 'tender_status',
+    'tender_fetch_page', 'tender_import_snapshot', 'tender_propose_source', 'tender_review_list', 'tender_run', 'tender_search_finish', 'tender_search_source', 'tender_search_start', 'tender_search_status', 'tender_semantic_review', 'tender_sources', 'tender_status', 'tender_submit_extraction', 'tender_track_queue',
   ])
+  assert.equal(tools.get('tender_fetch_page').parameters.required.includes('searchId'), true)
+  assert.equal(tools.get('tender_submit_extraction').parameters.required.includes('rawDocumentId'), true)
   const exec = { signal: new AbortController().signal }
   const verify = async (name, args) => {
     const tool = tools.get(name)
@@ -102,7 +123,7 @@ test('all six DSH tools render lossless JSON and no tool can write human decisio
   assert.ok(lot)
   await verify('tender_semantic_review', {
     entityType: 'lot', entityId: lot.id, relevant: false,
-    matchedModuleIds: ['management-consulting'], matchDegree: 'high',
+    matchedModuleIds: ['professional-services'], matchDegree: 'high',
     reason: 'Synthetic tool-output test; not a business decision.',
     evidenceQuotes: ['钳工实训基地建设(二次)'], confidence: 0.9,
     uncertainty: 'test only', needsHumanReview: true,

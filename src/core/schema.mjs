@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 5
 
 export const SCHEMA_V1_SQL = `
 CREATE TABLE IF NOT EXISTS sources (
@@ -336,8 +336,55 @@ ALTER TABLE collection_run_sources ADD COLUMN finished_at TEXT;
 ALTER TABLE collection_run_sources ADD COLUMN metrics_json TEXT NOT NULL DEFAULT '{}';
 `
 
+export const SCHEMA_V4_SQL = `
+ALTER TABLE projects ADD COLUMN merge_into_id TEXT REFERENCES projects(id);
+ALTER TABLE projects ADD COLUMN current_stage_summary TEXT;
+ALTER TABLE projects ADD COLUMN origin_status TEXT NOT NULL DEFAULT 'original_confirmed';
+ALTER TABLE projects ADD COLUMN tracking_status TEXT NOT NULL DEFAULT 'active';
+ALTER TABLE notices ADD COLUMN stage_code TEXT NOT NULL DEFAULT 'other';
+ALTER TABLE notices ADD COLUMN stage_source TEXT NOT NULL DEFAULT 'rule';
+ALTER TABLE notices ADD COLUMN procurement_method_code TEXT;
+ALTER TABLE notices ADD COLUMN procurement_regime TEXT;
+ALTER TABLE notices ADD COLUMN notice_action TEXT NOT NULL DEFAULT 'original';
+ALTER TABLE notices ADD COLUMN source_role TEXT NOT NULL DEFAULT 'original_publisher';
+ALTER TABLE notices ADD COLUMN canonical_notice_id TEXT;
+ALTER TABLE lots ADD COLUMN current_stage TEXT NOT NULL DEFAULT 'other';
+ALTER TABLE lots ADD COLUMN stage_updated_at TEXT;
+ALTER TABLE lots ADD COLUMN is_terminal INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE lots ADD COLUMN tracking_status TEXT NOT NULL DEFAULT 'active';
+ALTER TABLE lots ADD COLUMN next_expected_at TEXT;
+CREATE TABLE IF NOT EXISTS tracking_queue (
+  lot_id TEXT PRIMARY KEY REFERENCES lots(id) ON DELETE CASCADE,
+  priority INTEGER NOT NULL DEFAULT 0,
+  next_expected_at TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  last_checked_at TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE VIRTUAL TABLE IF NOT EXISTS project_fts USING fts5(
+  project_id UNINDEXED, project_name, buyer_name, notice_titles, notice_content, supplier_names, tokenize='trigram'
+);
+CREATE INDEX IF NOT EXISTS notices_project_stage_idx ON notices(project_id,stage_code,published_at);
+CREATE INDEX IF NOT EXISTS lots_stage_idx ON lots(current_stage,is_terminal);
+`
+
+export const SCHEMA_V5_SQL = `
+CREATE TABLE IF NOT EXISTS agent_search_runs (
+  search_id TEXT PRIMARY KEY,
+  collection_run_id TEXT NOT NULL REFERENCES collection_runs(run_id),
+  status TEXT NOT NULL DEFAULT 'running',
+  budget_json TEXT NOT NULL,
+  spent_json TEXT NOT NULL,
+  trace_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`
+
 export const MIGRATIONS = [
   { version: 1, name: 'baseline', sql: SCHEMA_V1_SQL },
   { version: 2, name: 'leases-recovery-and-human-decisions', sql: SCHEMA_V2_SQL },
   { version: 3, name: 'run-observability', sql: SCHEMA_V3_SQL },
+  { version: 4, name: 'project-lifecycle-and-search', sql: SCHEMA_V4_SQL },
+  { version: 5, name: 'agent-search-budget-and-trace', sql: SCHEMA_V5_SQL },
 ]

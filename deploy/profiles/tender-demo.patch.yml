@@ -3,5 +3,5 @@
       name: dsh-tender-intelligence
       config:
         enabled: true
-        configDir: /home/lewis/coding/dsh-tender-intelligence/config/examples
-        dataDir: /home/lewis/coding/dsh-tender-intelligence/.runtime/tender-demo-data
+        configDir: /absolute/path/to/dsh-tender-intelligence/config/examples
+        dataDir: /absolute/path/to/demo-data

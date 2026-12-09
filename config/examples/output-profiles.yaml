@@ -19,4 +19,4 @@ profiles:
     enabled: false
     status: contract_extracted_adapter_pending
     templatePath: null
-    note: 原件契约见本地 config/business；示例目录不绑定用户绝对路径，真实导入验证前保持禁用。
+    note: 通用示例目录不绑定私有模板；Excel 导出需另行配置模板路径。

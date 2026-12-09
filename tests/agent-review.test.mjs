@@ -19,7 +19,7 @@ test('agent semantic review is evidence-bound and remains inference, not human c
     const lot = store.db.prepare("SELECT * FROM lots WHERE lot_name='钳工实训基地建设(二次)'").get()
     const result = applyAgentReview({ store, config, input: {
       entityType: 'lot', entityId: lot.id, relevant: false,
-      matchedModuleIds: ['management-consulting'], matchDegree: 'high',
+      matchedModuleIds: ['professional-services'], matchDegree: 'high',
       reason: '公开内容为实训设备采购，不是管理咨询服务。',
       evidenceQuotes: ['钳工实训基地建设(二次)'], confidence: 0.98,
       uncertainty: '', needsHumanReview: false,
@@ -45,7 +45,7 @@ test('agent semantic review rejects unknown modules and evidence not present in 
     await runFixtureReplay({ store, config, task: config.tasks.get('public-fixture-smoke'), workspaceRoot: root })
     const lot = store.db.prepare('SELECT * FROM lots LIMIT 1').get()
     assert.throws(() => applyAgentReview({ store, config, input: { entityType: 'lot', entityId: lot.id, relevant: true, matchedModuleIds: ['invented-module'], reason: 'test', evidenceQuotes: [lot.lot_name] } }), /UNKNOWN_BUSINESS_MODULE/)
-    assert.throws(() => applyAgentReview({ store, config, input: { entityType: 'lot', entityId: lot.id, relevant: true, matchedModuleIds: ['ai-knowledge-digital'], reason: 'test', evidenceQuotes: ['THIS_QUOTE_IS_NOT_IN_THE_NOTICE'] } }), /EVIDENCE_QUOTE_NOT_FOUND/)
+    assert.throws(() => applyAgentReview({ store, config, input: { entityType: 'lot', entityId: lot.id, relevant: true, matchedModuleIds: ['digital-innovation'], reason: 'test', evidenceQuotes: ['THIS_QUOTE_IS_NOT_IN_THE_NOTICE'] } }), /EVIDENCE_QUOTE_NOT_FOUND/)
     assert.equal(store.count('agent_reviews'), 0)
   } finally {
     store.close()

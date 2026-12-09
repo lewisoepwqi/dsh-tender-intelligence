@@ -13,17 +13,16 @@ P0/P1 交付了 DSH Tools、运行时 Skill 和 CLI，工程能力完整，但�
 2. 伴生页只实现四步首次使用向导、配置提案预览与批准、运行结果和原文依据查看，不做完整配置后台。
 3. 对话式向导作为解释和预填补充，CLI 作为确定性应用、恢复和测试参考，只读 HTML 作为结果留档。
 4. 用户确认的业务范围保存为新的版本化配置，不做一次性临时输入。
-5. 配置变更必须经过“草案 → 校验 → 人审 → 原子应用 → 审计 → 可回滚”，Agent 不得静默修改正式配置。
+5. 向导或 Agent 生成的配置变更必须经过“草案 → 校验 → 人审 → 原子应用 → 审计 → 可回滚”。P3 起，已认证用户在来源管理页直接保存即视为人工批准，复用版本化存储立即应用；详见 ADR-0006。
 6. 人工决策必须写回 MatchResult：确认相关、暂不考虑、信息有误分别处理；Agent 推断不得自动变成人工确认。
 7. 原生伴生页必须先通过两个 spike：外置 lazy-CJS 浏览器半包可加载，配置写操作有认证边界。任一失败则降级为对话向导 + 只读界面，不发布变更型 GUI。
 8. 不使用无全局认证和 Origin 策略的自定义变更路由作为捷径。
 
 ## Spike 状态
 
-- 客户端 bundle 加载、插槽注册和完整 Plugins 页挂载均已验证；临时 spike 已从 `tender-web` 移除。
+- 客户端 bundle 加载、插槽注册和完整 Plugins 页挂载均已验证；临时 spike 已从公开仓库移除。
 - 认证写通道已验证：exact route + `ctx.connection.requestRejection` 可拒绝未认证和跨源请求。
-- 证据：`docs/evidence/p2-ui-spike.json`。
-- Phase 1 核心已实现：文件式配置store、提案/审批/回滚、无模型 CLI 向导、人工决策写回 MatchResult；证据：`docs/evidence/p2-phase1-core.json`。
+- Phase 1 核心已实现：文件式配置store、提案/审批/回滚、无模型 CLI 向导、人工决策写回 MatchResult。验证口径见 `docs/VALIDATION.md`。
 
 ## 后果
 

@@ -9,10 +9,21 @@ import { runOnlineDiscovery } from '../core/online.mjs'
 import { runLegacyExcelImport } from '../core/manual-import.mjs'
 import { parseAndIngest } from '../core/ingest.mjs'
 import { applyAgentReview } from '../core/agent-review.mjs'
+import { getCurrentConfigVersion } from '../core/config-proposals.mjs'
 import { assertAllowedUrl } from '../core/util.mjs'
 import { losslessStringify } from '../core/lossless-json.mjs'
 import { classifyFailure, emptyRunMetrics, exportRunObserved, recordSourceObservation } from '../core/metrics.mjs'
 import { registerCompanionApi } from './companion-api.mjs'
+import {
+  fetchAgentPage,
+  finishAgentSearch,
+  getAgentSearchStatus,
+  listTrackingQueue,
+  proposeAgentSource,
+  searchAgentSource,
+  startAgentSearch,
+  submitAgentExtraction,
+} from '../core/search-loop.mjs'
 
 export const name = 'tender-intelligence'
 export const inject = ['tools', 'skills']
@@ -21,11 +32,11 @@ const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
 const render = value => [{ type: 'text', text: losslessStringify(value) }]
 const objectSchema = { type: 'object' }
 
-function tool({ name, description, parameters = {}, execute }) {
+function tool({ name, description, parameters = {}, required = [], execute }) {
   return {
     name,
     description,
-    parameters: { type: 'object', properties: parameters, additionalProperties: false },
+    parameters: { type: 'object', properties: parameters, required, additionalProperties: false },
     output: { schema: objectSchema, render: (_args, value) => render(value) },
     execute,
   }
@@ -35,22 +46,35 @@ export function apply(ctx, rawConfig = {}) {
   if (rawConfig.enabled === false) return
   let runtime = null
   let runtimeKey = null
+  let runtimeDataDir = null
   const getDataDir = () => resolve(rawConfig.dataDir ?? process.env.TI_DATA_HOME ?? join(homedir(), '.local', 'share', 'dsh-tender-intelligence'))
+  const getConfigStoreDir = () => resolve(rawConfig.configStore ?? join(getDataDir(), 'config-store'))
   const getRuntime = async () => {
-    const defaultConfig = rawConfig.configDir ?? process.env.TI_CONFIG_DIR ?? join(packageRoot, 'config/examples')
-    const configDir = resolve(defaultConfig)
+    const defaultConfigDir = rawConfig.configDir ?? process.env.TI_CONFIG_DIR ?? join(packageRoot, 'config/examples')
+    const configStoreDir = getConfigStoreDir()
     const dataDir = getDataDir()
-    const key = `${configDir}\n${dataDir}`
+    let activeConfigDir = resolve(defaultConfigDir)
+    let versionId = null
+    try {
+      const current = await getCurrentConfigVersion(configStoreDir)
+      activeConfigDir = current.configDir
+      versionId = current.versionId
+    } catch (error) {
+      if (error.code !== 'CONFIG_STORE_NOT_INITIALIZED') throw error
+    }
+    const key = `${activeConfigDir}\n${dataDir}\n${versionId ?? ''}`
     if (!runtime || runtimeKey !== key) {
-      runtime?.store.close()
-      const config = await loadConfig(configDir)
-      const store = openStore(join(dataDir, 'intelligence.sqlite'), join(dataDir, 'snapshots'))
+      const dataChanged = !runtime || runtimeDataDir !== dataDir
+      if (dataChanged) runtime?.store.close()
+      const config = await loadConfig(activeConfigDir)
+      const store = dataChanged ? openStore(join(dataDir, 'intelligence.sqlite'), join(dataDir, 'snapshots')) : runtime.store
       const timestamp = new Date().toISOString()
       for (const source of config.sources.values()) {
         store.db.prepare('INSERT INTO sources(id,config_json,enabled,updated_at) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET config_json=excluded.config_json,enabled=excluded.enabled,updated_at=excluded.updated_at')
           .run(source.id, JSON.stringify(source), source.enabled ? 1 : 0, timestamp)
       }
       runtime = { config, store, dataDir }
+      runtimeDataDir = dataDir
       runtimeKey = key
     }
     return runtime
@@ -60,10 +84,11 @@ export function apply(ctx, rawConfig = {}) {
     runtime = null
   })
 
-  ctx.inject(['webServer', 'connection'], scope => {
+  ctx.inject(['webServer', 'connection', 'sessionController'], scope => {
     registerCompanionApi(scope, {
       getRuntime,
-      getConfigStoreDir: () => resolve(rawConfig.configStore ?? join(getDataDir(), 'config-store')),
+      getConfigStoreDir,
+      getSessionController: () => scope.sessionController,
       packageRoot,
     })
   })
@@ -189,6 +214,97 @@ export function apply(ctx, rawConfig = {}) {
       exec.signal.throwIfAborted()
       const { config, store } = await getRuntime()
       return applyAgentReview({ store, config, input: args, actor: 'dsh_agent' })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_search_start',
+    description: 'Start a bounded Agent search run from enabled profiles, approved sources and the prioritized tracking queue. Returns a searchId used by all subsequent search tools.',
+    parameters: { profileIds: { type: 'array', items: { type: 'string' } }, projectId: { type: 'string' }, sourceIds: { type: 'array', items: { type: 'string' } }, mode: { type: 'string', enum: ['discovery', 'tracking', 'project'] }, budget: { type: 'object', free: true } },
+    required: [],
+    execute: async (args, exec) => {
+      exec.signal.throwIfAborted()
+      const { store, config } = await getRuntime()
+      return startAgentSearch({ store, config, actor: 'dsh_agent', profileIds: args.profileIds ?? [], projectId: args.projectId ?? null, sourceIds: args.sourceIds ?? [], mode: args.mode ?? 'discovery', budget: args.budget ?? {} })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_search_source',
+    description: 'Search one approved source within the Agent search budget. Record why the query is being revised; results are candidates, not confirmed facts.',
+    parameters: { searchId: { type: 'string' }, sourceId: { type: 'string' }, query: { type: 'string' }, page: { type: 'integer', minimum: 1 }, reason: { type: 'string' } },
+    required: ['searchId', 'sourceId', 'query', 'reason'],
+    execute: async (args, exec) => {
+      exec.signal.throwIfAborted()
+      const { store, config } = await getRuntime()
+      return searchAgentSource({ store, config, searchId: args.searchId, sourceId: args.sourceId, query: args.query, page: args.page ?? 1, reason: args.reason, signal: exec.signal })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_fetch_page',
+    description: 'Fetch an allowed candidate page, store an immutable snapshot and return untrusted text for structured extraction. Does not bypass access controls.',
+    parameters: { searchId: { type: 'string' }, sourceId: { type: 'string' }, url: { type: 'string' } },
+    required: ['searchId', 'sourceId', 'url'],
+    execute: async (args, exec) => {
+      exec.signal.throwIfAborted()
+      const { store, config } = await getRuntime()
+      return fetchAgentPage({ store, config, searchId: args.searchId, sourceId: args.sourceId, url: args.url, signal: exec.signal })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_submit_extraction',
+    description: 'Submit Agent-extracted notice fields with a verbatim quote for every value. Schema and quote checks are deterministic; aggregator pages are rejected as verified facts.',
+    parameters: { searchId: { type: 'string' }, rawDocumentId: { type: 'string' }, extraction: { type: 'object', free: true } },
+    required: ['searchId', 'rawDocumentId', 'extraction'],
+    execute: async (args, exec) => {
+      exec.signal.throwIfAborted()
+      const { store, config } = await getRuntime()
+      return submitAgentExtraction({ store, config, searchId: args.searchId, rawDocumentId: args.rawDocumentId, extraction: args.extraction })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_search_finish',
+    description: 'Finish an Agent search run and preserve its budget usage and iteration trace. Budget exhaustion must not be reported as no opportunities.',
+    parameters: { searchId: { type: 'string' }, status: { type: 'string', enum: ['completed', 'completed_with_errors', 'failed', 'interrupted'] }, reason: { type: 'string' } },
+    required: ['searchId', 'status'],
+    execute: async args => {
+      const { store } = await getRuntime()
+      return finishAgentSearch({ store, searchId: args.searchId, status: args.status, reason: args.reason ?? '' })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_search_status',
+    description: 'Read an Agent search run budget, estimated token usage and complete iteration trace.',
+    parameters: { searchId: { type: 'string' } },
+    required: ['searchId'],
+    execute: async args => {
+      const { store } = await getRuntime()
+      return getAgentSearchStatus({ store, searchId: args.searchId })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_track_queue',
+    description: 'List in-progress lots prioritized for next-stage discovery. This is read-only and does not start a search.',
+    parameters: { projectId: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100 } },
+    execute: async args => {
+      const { store } = await getRuntime()
+      return listTrackingQueue({ store, projectId: args.projectId ?? null, limit: args.limit ?? 20 })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_propose_source',
+    description: 'Record a newly discovered website as a candidate source. It cannot be enabled by an Agent and requires human review.',
+    parameters: { name: { type: 'string' }, url: { type: 'string' }, evidence: { type: 'string' }, role: { type: 'string', enum: ['aggregator', 'original_publisher'] } },
+    required: ['name', 'url', 'evidence'],
+    execute: async args => {
+      const { store } = await getRuntime()
+      return proposeAgentSource({ store, name: args.name, url: args.url, evidence: args.evidence, role: args.role ?? 'aggregator' })
     },
   }))
 

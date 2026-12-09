@@ -4,7 +4,7 @@ tasks:
     type: fixture_replay
     enabled: true
     sources: [ccgp, csg]
-    targetProfiles: [management-consulting, ai-knowledge-digital]
+    targetProfiles: [professional-services, digital-innovation]
     outputProfiles: [generic-jsonl, collection-report-md, daily-opportunities-md]
     fixtures:
       - fixtures/public/ccgp-award-example.html
@@ -15,7 +15,7 @@ tasks:
     type: online_discovery
     enabled: false
     sources: [ccgp, csg]
-    targetProfiles: [management-consulting, ai-knowledge-digital]
+    targetProfiles: [professional-services, digital-innovation]
     outputProfiles: [generic-jsonl, collection-report-md, daily-opportunities-md]
     keywords: [人力资源咨询, 薪酬体系, 组织架构, 知识管理, 智能体]
     lookbackHours: 30

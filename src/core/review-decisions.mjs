@@ -30,8 +30,12 @@ export function recordHumanDecision({ store, reviewItemId, decision, decidedBy, 
     if (previous.review_item_id !== reviewItemId) throw fail('SUPERSEDES_REVIEW_ITEM_MISMATCH', 'superseded decision belongs to another review item')
   }
   const matchState = MATCH_STATE_BY_DECISION[decision]
+  let profileVersion = null
+  try { profileVersion = JSON.parse(reviewItem.details_json)?.profileVersion ?? null } catch {}
   const match = matchState
-    ? store.db.prepare('SELECT * FROM match_results WHERE entity_type=? AND entity_id=? ORDER BY updated_at DESC LIMIT 1').get(reviewItem.entity_type, reviewItem.entity_id)
+    ? profileVersion
+      ? store.db.prepare('SELECT * FROM match_results WHERE entity_type=? AND entity_id=? AND profile_version=? ORDER BY updated_at DESC LIMIT 1').get(reviewItem.entity_type, reviewItem.entity_id, String(profileVersion))
+      : store.db.prepare('SELECT * FROM match_results WHERE entity_type=? AND entity_id=? ORDER BY updated_at DESC LIMIT 1').get(reviewItem.entity_type, reviewItem.entity_id)
     : null
   if (matchState && decision !== 'reopen' && !match) throw fail('MATCH_RESULT_NOT_FOUND', `${reviewItem.entity_type}:${reviewItem.entity_id}`)
   const id = newId('decision')

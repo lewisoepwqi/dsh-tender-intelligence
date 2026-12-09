@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { loadConfig } from '../src/core/config.mjs'
+import { makeLegacyConfig } from './helpers/config-fixture.mjs'
 
 const root = new URL('../', import.meta.url).pathname
 
@@ -15,15 +18,10 @@ test('example config loads, resolves references and has deterministic hash', asy
   assert.ok(first.targetProfiles.modules.length > 0)
 })
 
-test('actual business config is multi-module and versioned when available', async (t) => {
-  if (!existsSync(`${root}config/business/target-profiles.yaml`)) {
-    t.skip('Local user-owned business config is not installed')
-    return
-  }
-  const config = await loadConfig(`${root}config/business`)
-  assert.equal(config.targetProfiles.version, 'business-profile-20261120')
-  assert.ok(config.targetProfiles.modules.length >= 113)
-  assert.ok(config.targetProfiles.customerDimensions.industries.length >= 199)
-  assert.ok(config.sources.size >= 30)
-  assert.equal(config.sources.get('history-001').enabled, false)
+test('legacy standalone modules normalize into a versioned synthetic profile', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ti-config-legacy-'))
+  const config = await loadConfig(await makeLegacyConfig(dir))
+  assert.equal(config.targetProfiles.version, 'legacy-profile-v1')
+  assert.equal(config.targetProfiles.modules.length, 3)
+  assert.equal(config.targetProfiles.profiles[0].id, 'legacy-profile-v1')
 })

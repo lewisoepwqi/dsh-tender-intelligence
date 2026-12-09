@@ -13,18 +13,27 @@ function assert(condition, message) {
 
 function normalizeTargets(raw) {
   if (Array.isArray(raw.profiles)) {
-    const modules = raw.profiles.flatMap(profile => (profile.modules ?? [{
-      id: profile.id,
-      profileId: profile.id,
-      primaryModule: profile.name,
-      moduleName: profile.name,
-      definition: profile.description,
-      keywords: profile.positiveTerms ?? [],
-      broadTerms: profile.broadTerms ?? [],
-      serviceTerms: profile.serviceTerms ?? [],
-      excludeTerms: profile.excludeTerms ?? [],
-    }]).map(module => ({ ...module, profileId: profile.id })))
-    return { ...raw, version: raw.version ?? 'example-profiles-v1', modules }
+    const embedded = raw.profiles.flatMap(profile => {
+      const hasOwnRule = ['modules', 'positiveTerms', 'broadTerms', 'serviceTerms', 'excludeTerms'].some(key => Object.hasOwn(profile, key))
+      if (!hasOwnRule && (raw.modules ?? []).length > 0) return []
+      return (profile.modules ?? [{
+        id: profile.id,
+        profileId: profile.id,
+        primaryModule: profile.name,
+        moduleName: profile.name,
+        definition: profile.description,
+        keywords: profile.positiveTerms ?? [],
+        broadTerms: profile.broadTerms ?? [],
+        serviceTerms: profile.serviceTerms ?? [],
+        excludeTerms: profile.excludeTerms ?? [],
+      }]).map(module => ({ ...module, profileId: profile.id }))
+    })
+    const embeddedIds = new Set(embedded.map(module => module.id))
+    const standalone = (raw.modules ?? []).filter(module => !embeddedIds.has(module.id)).map(module => ({
+      ...module,
+      profileId: module.profileId ?? (raw.profiles.length === 1 ? raw.profiles[0].id : null),
+    }))
+    return { ...raw, version: raw.version ?? 'example-profiles-v1', modules: [...standalone, ...embedded] }
   }
   assert(Array.isArray(raw.modules) && raw.modules.length > 0, 'target-profiles requires profiles[] or modules[]')
   return {

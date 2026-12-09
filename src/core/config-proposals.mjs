@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, readlinkSync, renameSync, symlinkSync, unlinkSync } from 'node:fs'
+import { lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { setTimeout as delay } from 'node:timers/promises'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
@@ -9,6 +10,34 @@ import { atomicWriteSync, newId, nowIso, stableHash } from './util.mjs'
 
 const REQUIRED = ['sources.yaml', 'target-profiles.yaml', 'output-profiles.yaml', 'tasks.yaml', 'rule-pack.yaml']
 const fail = (code, message) => Object.assign(new Error(`${code}: ${message}`), { code })
+
+async function withConfigStoreLock(storeDir, operation) {
+  const root = resolve(storeDir)
+  await mkdir(root, { recursive: true })
+  const lock = join(root, '.write-lock')
+  const deadline = Date.now() + 10000
+  let acquired = false
+  while (Date.now() < deadline) {
+    try {
+      mkdirSync(lock)
+      writeFileSync(join(lock, 'owner.json'), JSON.stringify({ pid: process.pid, at: nowIso() }))
+      acquired = true
+      break
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      let stale = false
+      try {
+        const owner = JSON.parse(readFileSync(join(lock, 'owner.json'), 'utf8'))
+        try { process.kill(owner.pid, 0) } catch (killError) { if (killError.code === 'ESRCH') stale = true }
+        stale ||= Date.now() - Date.parse(owner.at) > 30000
+      } catch { stale = Date.now() - (lstatSync(lock).mtimeMs) > 30000 }
+      if (stale) rmSync(lock, { recursive: true, force: true })
+      else await delay(25)
+    }
+  }
+  if (!acquired) throw fail('CONFIG_STORE_BUSY', 'could not acquire configuration write lock')
+  try { return await operation() } finally { rmSync(lock, { recursive: true, force: true }) }
+}
 
 function exists(path) {
   try {
@@ -87,7 +116,7 @@ export async function getCurrentConfigVersion(storeDir) {
   return { versionId: proposal.targetVersionId, configDir: versionDir, proposal }
 }
 
-export async function initializeConfigStore({ sourceConfigDir, storeDir, createdBy }) {
+async function initializeConfigStoreUnlocked({ sourceConfigDir, storeDir, createdBy }) {
   if (typeof createdBy !== 'string' || !createdBy.trim()) throw fail('ACTOR_REQUIRED', 'createdBy is required')
   const root = resolve(storeDir)
   if (exists(join(root, 'current'))) return getCurrentConfigVersion(root)
@@ -154,7 +183,47 @@ export async function createConfigProposal({ storeDir, documents, createdBy, sum
   return { ...proposal, configDir: versionDir }
 }
 
-export async function approveConfigProposal({ storeDir, proposalId, approvedBy, expectedCurrentVersionId }) {
+async function applyHumanConfigDocumentsUnlocked({ storeDir, documents, actor, summary, expectedCurrentVersionId, kind = 'human_config_edit' }) {
+  if (!/^human_[a-z_]+$/.test(kind)) throw fail('INVALID_KIND', 'human config kind is invalid')
+  if (typeof actor !== 'string' || !actor.trim()) throw fail('ACTOR_REQUIRED', 'actor is required')
+  if (typeof summary !== 'string' || !summary.trim()) throw fail('SUMMARY_REQUIRED', 'summary is required')
+  if (!documents || typeof documents !== 'object' || Array.isArray(documents)) throw fail('DOCUMENTS_OBJECT_REQUIRED', 'documents must be an object')
+  for (const name of Object.keys(documents)) {
+    if (!REQUIRED.includes(name)) throw fail('CONFIG_FILE_INVALID', `unsupported configuration file: ${name}`)
+  }
+  const current = await getCurrentConfigVersion(storeDir)
+  if (current.versionId !== expectedCurrentVersionId) throw fail('CONFIG_REVISION_CONFLICT', `expected ${expectedCurrentVersionId}, current is ${current.versionId}`)
+  const merged = await readDocuments(current.configDir)
+  for (const [name, document] of Object.entries(documents)) merged[name] = document
+  const warnings = validateDocuments(merged)
+  const root = resolve(storeDir)
+  const targetVersionId = newId('version')
+  const timestamp = nowIso()
+  const proposal = {
+    proposalId: newId('proposal'),
+    kind,
+    status: 'applied',
+    baseVersionId: current.versionId,
+    targetVersionId,
+    createdBy: actor.trim(),
+    approvedBy: actor.trim(),
+    createdAt: timestamp,
+    approvedAt: timestamp,
+    appliedAt: timestamp,
+    summary: summary.trim(),
+    configHash: stableHash(merged),
+    documentHashes: documentHashes(merged),
+    warnings,
+  }
+  const versionDir = await writeVersion(root, targetVersionId, merged, proposal)
+  await loadConfig(versionDir)
+  await writeProposalIndex(root, proposal)
+  switchCurrent(root, targetVersionId)
+  await writeAudit(root, { id: newId('audit'), proposalId: proposal.proposalId, kind: 'human_apply', actor: actor.trim(), at: timestamp, baseVersionId: proposal.baseVersionId, versionId: targetVersionId })
+  return { ...proposal, versionId: targetVersionId, configDir: versionDir }
+}
+
+async function approveConfigProposalUnlocked({ storeDir, proposalId, approvedBy, expectedCurrentVersionId }) {
   if (typeof approvedBy !== 'string' || !approvedBy.trim()) throw fail('APPROVER_REQUIRED', 'approvedBy is required')
   const root = resolve(storeDir)
   const proposal = await readJson(join(root, 'proposals', `${proposalId}.json`))
@@ -172,14 +241,17 @@ export async function approveConfigProposal({ storeDir, proposalId, approvedBy, 
   return { ...applied, versionId: applied.targetVersionId, configDir: versionDir }
 }
 
-export async function rollbackConfigVersion({ storeDir, versionId, requestedBy, rationale }) {
+async function rollbackConfigVersionUnlocked({ storeDir, versionId, requestedBy, rationale, expectedCurrentVersionId }) {
   if (typeof requestedBy !== 'string' || !requestedBy.trim()) throw fail('ACTOR_REQUIRED', 'requestedBy is required')
   if (typeof rationale !== 'string' || !rationale.trim()) throw fail('RATIONALE_REQUIRED', 'rationale is required')
   const root = resolve(storeDir)
   const sourceDir = join(root, 'versions', versionId)
+  const sourceProposal = await readJson(join(sourceDir, 'proposal.json'))
+  if (sourceProposal.status !== 'applied') throw fail('VERSION_NOT_APPLIED', `${versionId} is ${sourceProposal.status}; approve the proposal instead of rolling back`)
   await loadConfig(sourceDir)
   const documents = await readDocuments(sourceDir)
   const current = await getCurrentConfigVersion(root)
+  if (expectedCurrentVersionId !== undefined && current.versionId !== expectedCurrentVersionId) throw fail('CONFIG_REVISION_CONFLICT', `expected ${expectedCurrentVersionId}, current is ${current.versionId}`)
   const targetVersionId = newId('version')
   const timestamp = nowIso()
   const proposal = {
@@ -287,4 +359,20 @@ export async function runConfigWizard({ sourceConfigDir, storeDir, actor, prompt
   const applied = await approveConfigProposal({ storeDir, proposalId: proposal.proposalId, approvedBy: actor, expectedCurrentVersionId: current.versionId })
   current = await getCurrentConfigVersion(storeDir)
   return { proposal: applied, current, config: await loadConfig(current.configDir) }
+}
+
+export async function initializeConfigStore(options) {
+  return withConfigStoreLock(options.storeDir, () => initializeConfigStoreUnlocked(options))
+}
+
+export async function applyHumanConfigDocuments(options) {
+  return withConfigStoreLock(options.storeDir, () => applyHumanConfigDocumentsUnlocked(options))
+}
+
+export async function approveConfigProposal(options) {
+  return withConfigStoreLock(options.storeDir, () => approveConfigProposalUnlocked(options))
+}
+
+export async function rollbackConfigVersion(options) {
+  return withConfigStoreLock(options.storeDir, () => rollbackConfigVersionUnlocked(options))
 }

@@ -1,7 +1,8 @@
 {
   "name": "dsh-tender-intelligence",
-  "version": "0.1.0-poc.2",
+  "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Evidence-bound, source-centric tender and procurement intelligence for DeepSeek Harness.",
   "type": "module",
   "exports": {
@@ -20,14 +21,14 @@
     "eval/",
     "deploy/",
     "docs/",
-    "tools/legacy_excel.py",
-    "tools/analyze_workbooks.py",
-    "tools/import_business_workbooks.py",
     "tools/verify-package.mjs",
     "cordis.patch.yml",
     "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
     "AGENTS.md",
-    "CLAUDE.md"
+    "CLAUDE.md",
+    "tools/legacy_excel.py"
   ],
   "dsh": {
     "bundle": {

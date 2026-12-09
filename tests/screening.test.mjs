@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
 import { loadConfig } from '../src/core/config.mjs'
 import { screenEntity, screenNotice } from '../src/core/screening.mjs'
 
@@ -16,30 +15,43 @@ test('deterministic screening is high recall and never converts keyword hits to 
   assert.equal(excluded.disposition, 'excluded')
 })
 
-test('business profile can match multiple modules and preserves version', async (t) => {
-  if (!existsSync(`${root}config/business/target-profiles.yaml`)) {
-    t.skip('Local user-owned business config is not installed')
-    return
+test('a profile can match multiple standalone modules and preserves version', () => {
+  const targetProfiles = {
+    version: 'v1', profiles: [{ id: 'p1', enabled: true }],
+    modules: [
+      { id: 'M1', keywords: ['知识库'] },
+      { id: 'M2', keywords: ['智能体'] },
+    ],
   }
-  const config = await loadConfig(`${root}config/business`)
-  const result = screenEntity({ text: '开展AI知识库建设与管理类智能体开发', targetProfiles: config.targetProfiles })
+  const result = screenEntity({ text: '开展知识库建设与智能体开发', targetProfiles })
   assert.equal(result.disposition, 'needs_semantic_review')
-  assert.equal(result.profileVersion, 'business-profile-20261120')
-  assert.ok(result.matches.length >= 2)
-  assert.ok(result.matches.some(match => match.moduleId === 'I4-企业知识库建设'))
-  assert.ok(result.matches.some(match => match.moduleId === 'I5-AI智能体开发'))
+  assert.equal(result.profileVersion, 'v1')
+  assert.ok(result.matches.some(match => match.moduleId === 'M1'))
+  assert.ok(result.matches.some(match => match.moduleId === 'M2'))
 })
 
-test('administrative qualification text cannot trigger the competition module alone', async (t) => {
-  if (!existsSync(`${root}config/business/target-profiles.yaml`)) {
-    t.skip('Local user-owned business config is not installed')
-    return
+test('profile region, stage, amount and selected dictionary modules constrain candidates', () => {
+  const targetProfiles = {
+    version: 'v1', profiles: [{ id: 'p1', enabled: true, regions: ['天津市'], stages: ['招标公告'], minimumAmountCny: 100, maximumAmountCny: 200, moduleIds: ['M1'] }],
+    modules: [], dictionaries: { modules: [{ id: 'M1', name: '知识管理', keywords: ['知识库'] }] },
   }
-  const config = await loadConfig(`${root}config/business`)
-  const administrative = screenEntity({ text: '3.投标人资格要求 资格审查方式：资格后审', targetProfiles: config.targetProfiles })
-  assert.ok(!administrative.matches.some(match => match.moduleId === 'O3-竞聘'))
-  const competition = screenEntity({ text: '岗位竞聘方案设计及竞聘资格审查服务', targetProfiles: config.targetProfiles })
-  assert.ok(competition.matches.some(match => match.moduleId === 'O3-竞聘'))
+  assert.equal(screenEntity({ text: '知识库建设', targetProfiles, context: { regionRaw: '天津市', stageRaw: '招标公告', amountCny: 150 } }).disposition, 'needs_semantic_review')
+  assert.equal(screenEntity({ text: '知识库建设', targetProfiles, context: { regionRaw: '北京市', stageRaw: '招标公告', amountCny: 150 } }).disposition, 'no_profile_match')
+  assert.equal(screenEntity({ text: '知识库建设', targetProfiles, context: { regionRaw: '天津市', stageRaw: '中标公告', amountCny: 150 } }).disposition, 'no_profile_match')
+  assert.equal(screenEntity({ text: '知识库建设', targetProfiles, context: { regionRaw: '天津市', stageRaw: '招标公告', amountCny: 50 } }).disposition, 'no_profile_match')
+  assert.equal(screenEntity({ text: '知识库建设', targetProfiles, context: { regionRaw: '天津市', stageRaw: '招标公告', amountCny: null } }).disposition, 'needs_semantic_review')
+})
+
+test('module requireAny rules prevent generic qualification text from triggering a match', () => {
+  const targetProfiles = {
+    version: 'v1', profiles: [{ id: 'p1', enabled: true }],
+    modules: [{ id: 'M3', keywords: ['竞聘', '资格审查'] }],
+    matching: { moduleRules: { M3: { requireAny: ['竞聘'] } } },
+  }
+  const administrative = screenEntity({ text: '资格审查方式：资格后审', targetProfiles })
+  assert.equal(administrative.matches.length, 0)
+  const competition = screenEntity({ text: '岗位竞聘方案设计及竞聘资格审查服务', targetProfiles })
+  assert.ok(competition.matches.some(match => match.moduleId === 'M3'))
 })
 
 test('screening is performed independently for each lot', async () => {

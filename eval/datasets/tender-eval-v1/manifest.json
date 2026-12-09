@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "datasetId": "tender-eval-v1",
-  "datasetVersion": "2026-12-09.1",
+  "datasetVersion": "2026-12-09.2",
   "labelSchemaVersion": "labels-v1",
-  "description": "P1 evaluation framework baseline. Real public snapshots are development material; the legacy workbook is unverified development material. The independent holdout split is intentionally empty.",
+  "description": "Generic evaluation baseline using real public snapshots. The independent holdout split is intentionally empty.",
   "samples": [
     {
       "sampleId": "ccgp-search-hr",
@@ -86,24 +86,6 @@
       "scenarios": [
         "non_numeric_lot",
         "single_lot_variant"
-      ],
-      "labelStatus": "unlabeled",
-      "labelsPath": null
-    },
-    {
-      "sampleId": "legacy-workbook-unverified",
-      "origin": "legacy_unverified",
-      "split": "dev",
-      "url": null,
-      "retrievedAt": null,
-      "sha256": "58a173b39cedbb8683c06ce00ce24000266d2b3c85a412ec7dc5f630118a44b5",
-      "snapshotPath": null,
-      "access": "user_provided",
-      "accessNote": "User-provided historical workbook. It is not absolute truth and is not imported or replayed by this evaluation.",
-      "scenarios": [
-        "missing_fields",
-        "amount_unit_anomaly",
-        "legacy_development_material"
       ],
       "labelStatus": "unlabeled",
       "labelsPath": null

@@ -1,0 +1,7 @@
+- insert:
+    - id: tender-intelligence
+      name: dsh-tender-intelligence
+      config:
+        enabled: true
+        configDir: /absolute/path/to/private-config
+        dataDir: /absolute/path/to/private-data

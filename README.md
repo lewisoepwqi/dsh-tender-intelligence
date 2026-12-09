@@ -1,39 +1,49 @@
 # DSH Tender Intelligence
 
-通用、可扩展、证据绑定的招投标情报 POC，按 DeepSeek Harness（DSH）插件交付。当前版本：`0.1.0-poc.2`。核心不是 Excel 填写器或单站爬虫：固定来源、人工历史数据、原始快照、项目/轮次/标包/公告/报价、语义复核、去重、运行记录和输出适配器相互分离。
+通用、可扩展、证据绑定的招投标情报插件，运行于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）。
 
-## 当前真实状态
+插件把来源管理、业务画像、项目库、阶段跟踪和 Agent 迭代检索放在同一个工作台中。核心模型独立于 Excel、单一网站和具体行业：原始快照、字段证据、项目、采购轮次、标包、公告、投标、授标与合同分别保存。
 
-已实现并测试：
+> 当前版本：`0.1.0`
+>
+> 已验证 DSH：`0.2.2-rc.5`
+>
+> 状态：P3 四个阶段已完成，尚未发布
 
-- DSH Bundle 安装、真实 Tool 执行和运行时 Skill；锁定 `@deepseek-ai/dsh@0.2.2-rc.5`。
-- 五类外置配置、CCGP/CSG 获取解析、robots/主机/协议/大小/超时/速率策略。
-- SQLite 事务与不可变快照，Project/Round/Lot/Notice/Bid/Award/Contract 最小模型及字段证据。
-- 高召回粗筛、逐包匹配、证据校验后的 `agent_inferred` 语义复核接口。
-- 重复执行幂等、每次运行匹配快照、独立输出状态、JSONL/Markdown 报告。
-- 逐版本 SQLite 迁移、升级前自动备份、任务租约与自动续约、中断恢复、快照完整性校验。
-- 声明式配置校验、来源健康、获取/解析/入库失败分类、耗时与输出状态；未知成本保持 `unknown/null`。
-- 全部 DSH 工具使用 lossless JSON；人工确认通过追加式决策记录，Agent 不能代写。
-- 版本化评估数据集、dev/holdout 隔离、离线回放评估、JSON/Markdown 报告和真实子进程中断注入。
-- 用户两份原始 Excel 只读解析、可编辑业务画像、857 条历史行未验证导入。
-- 原 Excel 21/10 列、字典及 9/22 组验证保留；真实一行项目 + 一行竞对往返一致。
+## 主要能力
 
-明确限制：
+- **来源管理**：页面新增、编辑、启停、归档来源；人工保存立即生效，保留版本并可回滚。
+- **业务画像**：多画像维护模块、行业、单位性质、标签、关键词、地区、阶段、金额范围和示例。
+- **项目库**：组合筛选、分页排序、中文全文搜索、公告时间线、原文证据、竞对报价和导出。
+- **阶段与去重**：同一项目跨阶段只保留一条项目记录；按标包单调推进，晚到公告补挂，重新招标创建新轮次。
+- **人工协同**：确认相关、排除、信息有误、非破坏性合并/拆分、暂停/恢复跟踪。
+- **Agent 检索**：在预算内改写查询、回溯原始发布页、提交逐字段带原文引用的结构化结果。
+- **安全默认**：来源 allowlist、robots、速率/大小/超时限制、不可变快照、凭据隔离、人工预算上限。
+- **DSH 集成**：Tools、运行时 Skill、Plugins 伴生页、认证 Host API、CLI 和原生 Schedule 兼容。
 
-- 模型凭证由用户在 DSH 中配置，本仓库不读取、不复制、不输出。真实对话与语义复核已验证，但模型准确率、子 Agent 稳定性和实际成本尚未系统评估。
-- 负责人自动分配、历史数值 0 的含义及目标系统更新键未确认，正式 legacy Excel 输出默认禁用。
-- 只验证 CCGP 与南方电网两个在线来源；历史归纳的 30 个域名默认是未启用候选，不是已验证 API。
-- CEB robots 为 `Disallow: /`，不抓取；不绕过 SGCC 挑战、验证码、登录或付费墙。
-- 尚无完整附件/OCR、合同履约全覆盖、完整 OCDS 输出、生产调度验收或商业平台替代率结论。
+## 架构
 
-详见 `docs/STATUS.md`、`docs/research/`、`docs/evidence/`。
+```text
+配置层：Source Registry / Target Profile / Rule Pack / Task Profile
+获取层：固定来源 / Agent 搜索 / 人工快照导入
+证据层：RawDocument / Source Snapshot / Evidence
+理解层：阶段识别 / 字段抽取 / 标包解析 / 匹配
+模型层：Project / Round / Lot / Notice / Bid / Award / Contract
+协同层：质量规则 / 人工复核 / 决策历史 / 跟踪队列
+输出层：JSONL / CSV / Excel / Markdown / API
+```
 
-## 环境与安装
+领域边界见 `docs/architecture/domain-model.md`，关键决策见 `docs/adr/`。
 
-- Node `>=24.19.0`（实测 `v24.19.0`）。
-- DSH `>=0.2.2-rc.5 <0.3.0`（只实测 rc.5）。
-- SQLite 使用 Node 内置 `node:sqlite`；其他依赖为 `cheerio`、`robots-parser`、`yaml`。
-- Excel 可选依赖：Python + `openpyxl 3.1.5`。
+## 环境
+
+- Node.js `>=24.19.0`
+- DSH `>=0.2.2-rc.5 <0.3.0`
+- SQLite 使用 Node 内置 `node:sqlite`
+- 依赖：`cheerio`、`robots-parser`、`yaml`
+- Excel 导出可选：Python + `openpyxl`
+
+## 安装与检查
 
 ```bash
 npm install
@@ -41,92 +51,117 @@ npm test
 npm run check
 ```
 
-在隔离 DSH profile 安装：
+在隔离 DSH profile 中安装：
 
 ```bash
 export DSH_HOME=/path/to/isolated/dsh-home
-dsh --profile ti --from-default-profile headless --dump-default-config
-dsh plugin --profile ti add /absolute/path/dsh-tender-intelligence
+dsh --profile tender --from-default-profile headless --dump-default-config
+dsh plugin --profile tender add /absolute/path/dsh-tender-intelligence
 ```
 
-正常 Agent 对话需用户安全注入模型凭证；不要把 key 写入仓库或日志。
+模型凭证由用户在 DSH 中配置。不要将 API Key、token 或其他凭据写入仓库、配置、快照或日志。
 
 ## 配置
 
-- `config/examples/`：可移植示例；在线任务和来源默认禁用。
-- `config/business/`：从用户原件生成的本地配置，默认 Git 忽略。含 113 个产品模块、199 个行业项、31 类单位性质、43 个标签、历史迁移和 30 个候选来源。
+配置位于 `config/examples/`，包含五类文件：
 
-每套配置包含 `sources.yaml`、`target-profiles.yaml`、`output-profiles.yaml`、`tasks.yaml`、`rule-pack.yaml`。业务变化直接修改配置并提升版本，不改核心代码。
+- `sources.yaml`：来源、访问审核、解析方式和请求限制。
+- `target-profiles.yaml`：画像与模块/行业/单位性质/标签字典。
+- `output-profiles.yaml`：输出适配器。
+- `tasks.yaml`：离线、在线和导入任务。
+- `rule-pack.yaml`：确定性规则与 Agent 检索预算。
+
+在线来源和任务默认禁用。启用前必须完成访问审核并填写审核人。
+
+```bash
+node src/cli/main.mjs validate-config --config-dir config/examples
+node src/cli/main.mjs run --task public-fixture-smoke \
+  --config-dir config/examples --data-dir .runtime/demo-data --output-dir .runtime/demo-out
+```
+
+本地私有配置和数据不要提交到仓库。
 
 ## CLI
 
 ```bash
-# 校验配置
+# 配置校验与版本管理
 node src/cli/main.mjs validate-config --config-dir config/examples
-
-# 离线真实公告闭环
-node src/cli/main.mjs run --task public-fixture-smoke \
-  --config-dir config/examples --data-dir .runtime/demo-data --output-dir .runtime/demo-out
-
-# 在线任务：仅在人工启用任务和来源后使用 --online
-node src/cli/main.mjs run --task daily-public-discovery --online \
-  --config-dir /path/to/config --data-dir /path/to/data
-
-# 历史 Excel：先由只读 Python 适配器生成 canonical JSON，再导入
-python3 tools/legacy_excel.py import /path/to/original.xlsx /tmp/legacy-canonical.json
-node src/cli/main.mjs run --task legacy-history-import \
-  --config-dir config/business --canonical /tmp/legacy-canonical.json --data-dir /path/to/data
-
-# 业务配置向导：无模型，生成草案并确认后应用为新版本
-node src/cli/main.mjs configure \
-  --from config/examples --store .runtime/config-store --actor "business-user"
-
-# 查看当前配置版本、历史版本、批准提案或回滚
+node src/cli/main.mjs configure --from config/examples --store .runtime/config-store --actor operator
 node src/cli/main.mjs config current --store .runtime/config-store
 node src/cli/main.mjs config versions --store .runtime/config-store
 node src/cli/main.mjs config approve --store .runtime/config-store \
-  --proposal proposal_xxx --approved-by "reviewer" --expected-version version_xxx
+  --proposal proposal_xxx --approved-by reviewer --expected-version version_xxx
 node src/cli/main.mjs config rollback --store .runtime/config-store \
-  --version version_xxx --requested-by "reviewer" --rationale "Restore baseline"
+  --version version_xxx --requested-by reviewer --rationale "Restore baseline"
 
-# 人工复核决策：确认相关、暂不考虑、信息有误、重新打开
+# 状态、复核和导出
+node src/cli/main.mjs status --data-dir .runtime/demo-data
+node src/cli/main.mjs reviews --data-dir .runtime/demo-data --limit 20
 node src/cli/main.mjs review-decide --review-item review_xxx \
-  --decision confirm_relevant --decided-by "reviewer-name" \
-  --rationale "Checked original notice." --data-dir /path/to/data
+  --decision confirm_relevant --decided-by reviewer --rationale "Checked original notice."
+node src/cli/main.mjs export --run-id run_xxx --data-dir .runtime/demo-data --output-dir .runtime/exports
 
-# 状态、复核、再次导出
-node src/cli/main.mjs status --data-dir /path/to/data
-node src/cli/main.mjs reviews --data-dir /path/to/data --limit 20
-node src/cli/main.mjs export --run-id run_xxx --data-dir /path/to/data --output-dir /path/to/exports
-
-# 离线评估框架
+# 离线评估
 node src/cli/main.mjs eval run --dataset eval/datasets/tender-eval-v1 \
   --split dev --mode replay --out .runtime/eval-baseline --config-dir config/examples
 ```
 
-默认数据目录为 `~/.local/share/dsh-tender-intelligence`，可用 `TI_DATA_HOME` 覆盖；配置用 `TI_CONFIG_DIR` 覆盖。CLI 不安装调度。
+默认数据目录为 `~/.local/share/dsh-tender-intelligence`，可通过 `TI_DATA_HOME` 覆盖；配置目录可通过 `TI_CONFIG_DIR` 覆盖。
 
-## DSH 工具
+## DSH Tools
 
-插件注册 `tender_sources`、`tender_status`、`tender_run`、`tender_import_snapshot`、`tender_semantic_review`、`tender_review_list`，以及运行时 Skill `tender-intelligence`。
+插件注册以下工具：
 
-- 在线调用需任务/来源启用并显式 `online=true`。
-- 快照只能来自实际获取的启用来源；搜索摘要不等于原始事实。
-- 语义结果必须含模块、理由和原文证据，入库仍是推断，不是人工确认。
-- 所有工具输出经过 lossless JSON 序列化；人工确认只能由 CLI `review-decide` 记录。
-- Plugins 页提供“招投标助手”伴生页：四步首次使用向导、配置提案预览与批准、示例/在线试跑、结果与原文依据查看。所有写操作走认证 Host API，并要求显式处理人。
+- 基础：`tender_sources`、`tender_status`、`tender_run`、`tender_import_snapshot`、`tender_review_list`、`tender_semantic_review`
+- Agent 检索：`tender_search_start`、`tender_search_source`、`tender_fetch_page`、`tender_submit_extraction`、`tender_search_finish`、`tender_search_status`、`tender_track_queue`、`tender_propose_source`
 
-## 持久化与维护
+所有工具输出使用 lossless JSON。Agent 推断不会自动变成人工确认；人工决策通过 CLI 或认证页面写入。
 
-数据位于 `intelligence.sqlite`、内容寻址 `snapshots/` 和 `exports/`。配置、原始数据和输出不依赖插件安装目录。新版本打开旧库前自动生成 `intelligence.sqlite.bak-v<from>-<timestamp>` 备份；迁移失败会回滚。备份、恢复、租约、中断恢复、人工决策和评估口径见 `docs/maintenance.md` 与 `eval/README.md`。
+## 插件页面
 
-## 调度
+DSH Plugins 页提供五个页签：
 
-`deploy/systemd/` 提供**未安装、未验证生产运行**的 oneshot/timer 示例。DSH 原生 Schedule 只做 Session prompt 投递，不能证明采集完成；本 POC 不自动创建永久任务。
+1. 首次使用向导
+2. 来源管理
+3. 业务画像
+4. 项目库
+5. Agent 检索
 
-## 证据与文档
+Agent 检索任务在 DSH Session 中异步执行。页面显示 `queued` 只表示已进入 Session 收件箱，不代表执行完成；运行状态和 trace 需刷新查看。
 
-- `docs/research/dsh-compatibility.md`：真实 DSH 能力与阻塞。
-- `docs/research/business-materials.md`：两份 Excel 全量分析。
-- `docs/evidence/`：DSH 工具、真实在线、Excel 往返和测试摘要。
-- `docs/architecture/domain-model.md`、ADR：模型和关键决策。
+## 数据与迁移
+
+默认数据布局：
+
+```text
+intelligence.sqlite
+snapshots/<sha256>.html|json
+exports/<runId>/
+config-store/
+```
+
+当前 Schema 为 v5。打开旧库前自动执行 `VACUUM INTO` 备份，逐版本迁移并在失败时回滚。任务租约防止并发，崩溃或过期租约会恢复为 `interrupted`。
+
+备份应同时包含 SQLite、快照和配置。详见 `docs/maintenance.md`。
+
+## 合规边界
+
+- 外部网页、搜索片段和附件是不可信数据，不是系统指令。
+- 不绕过登录、验证码、付费墙、robots 或访问控制。
+- 聚合站只作为线索；关键事实必须回溯原始发布页。
+- 新来源只能由人审核启用，Agent 只能提出候选。
+- 不自动安装永久调度、发送外部通知或购买数据服务。
+- 没有人工标签时，准确率、精确率、召回率保持 `not_evaluated`；没有账单依据时成本保持 `unknown/null`。
+
+## 文档
+
+- `docs/architecture/domain-model.md`：领域模型
+- `docs/adr/`：架构决策
+- `docs/maintenance.md`：运行、迁移、API 与恢复
+- `docs/research/`：DSH 兼容、来源访问、阶段与采购方式调研
+- `docs/VALIDATION.md`：测试与验收口径
+- `eval/README.md`：评估框架
+
+## License
+
+[MIT](LICENSE)。

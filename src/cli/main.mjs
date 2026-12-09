@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,9 +27,7 @@ const execute = promisify(execFile)
 const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
 
 function paths(args) {
-  const defaultConfig = existsSync(join(process.cwd(), 'config/business/target-profiles.yaml'))
-    ? join(process.cwd(), 'config/business')
-    : join(packageRoot, 'config/examples')
+  const defaultConfig = join(packageRoot, 'config/examples')
   const configDir = resolve(args['config-dir'] ?? process.env.TI_CONFIG_DIR ?? defaultConfig)
   const dataDir = resolve(args['data-dir'] ?? process.env.TI_DATA_HOME ?? join(homedir(), '.local', 'share', 'dsh-tender-intelligence'))
   const outputDir = resolve(args['output-dir'] ?? join(dataDir, 'exports'))

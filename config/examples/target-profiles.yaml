@@ -1,10 +1,10 @@
 version: 1
 status: initial_assumption_not_learned_from_history
 profiles:
-  - id: management-consulting
-    name: 管理咨询初始候选画像
+  - id: professional-services
+    name: 专业服务示例画像
     enabled: true
-    description: 基于任务书建立的待验证高召回画像，不代表已从历史项目学习或经业务批准。
+    description: 用于演示专业服务类画像的通用示例，不代表任何真实业务范围。
     positiveTerms:
       - 战略咨询
       - 组织架构
@@ -33,10 +33,10 @@ profiles:
       positive: [集团市场化薪酬体系优化]
       negative: [人力资源和社会保障局办公家具采购, 普通服务器采购]
       boundary: [人力资源管理系统建设, 企业知识管理及智能体平台建设]
-  - id: ai-knowledge-digital
-    name: AI、知识管理与数字化初始候选画像
+  - id: digital-innovation
+    name: 数字创新示例画像
     enabled: true
-    description: 初始假设，需由真实历史业务和人工复核修订。
+    description: 用于演示数字创新类画像的通用示例，不代表任何真实业务范围。
     positiveTerms: [大模型, 人工智能咨询, 智能体, 知识管理, 数据治理, 数字化转型, AI咨询]
     broadTerms: [AI, 人工智能, 数字化, 知识库, 人力资源管理系统]
     serviceTerms: [平台, 系统, 建设, 咨询, 规划, 治理, 智能体, 知识管理]

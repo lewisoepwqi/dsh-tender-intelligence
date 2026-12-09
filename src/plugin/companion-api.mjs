@@ -7,6 +7,26 @@ import {
   runCompanionTask,
 } from '../core/companion.mjs'
 import { errorInfo } from '../core/util.mjs'
+import {
+  archiveManagedSource,
+  convertSourceCandidate,
+  listManagedSources,
+  rollbackConfigVersion,
+  saveManagedSource,
+} from '../core/source-admin.mjs'
+import {
+  listManagedProfiles,
+  rematchProfiles,
+  rollbackConfigVersion as rollbackProfileVersion,
+  saveManagedProfile,
+  saveProfileDictionary,
+} from '../core/profile-admin.mjs'
+import { getProjectDetail, listProjects } from '../core/project-query.mjs'
+import { mergeProjects, setProjectTracking, splitProject } from '../core/lifecycle.mjs'
+import { exportProjects } from '../core/project-export.mjs'
+import { getAgentSearchConfig, saveAgentSearchConfig } from '../core/agent-search-config.mjs'
+import { finishAgentSearch, getAgentSearchStatus, startAgentSearch } from '../core/search-loop.mjs'
+import { newId } from '../core/util.mjs'
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' }
 
@@ -36,12 +56,13 @@ function required(value, name) {
 function errorStatus(error) {
   if (error.statusCode) return error.statusCode
   if (/NOT_FOUND|UNREADABLE/.test(error.code ?? '')) return 404
-  if (/CONFLICT|NOT_PENDING|STALE/.test(error.code ?? '')) return 409
-  if (/INVALID|REQUIRED|INVALID_ARG/.test(error.code ?? '')) return 400
+  if (/CONFLICT|NOT_PENDING|STALE|VERSION_NOT_APPLIED|LOCKED|BUSY|DUPLICATE/.test(error.code ?? '')) return 409
+  if (/INVALID|REQUIRED|INVALID_ARG|NOT_ALLOWED/.test(error.code ?? '')) return 400
+  if (/FORBIDDEN/.test(error.code ?? '')) return 403
   return 500
 }
 
-export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, packageRoot }) {
+export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSessionController, packageRoot }) {
   const register = (path, method, handler) => ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path,
@@ -60,7 +81,7 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, packa
         if (method === 'POST' && (req.headers['content-type'] !== 'application/json' || req.headers['x-dsh-tender-request'] !== '1')) {
           throw Object.assign(new Error('json_and_tender_header_required'), { statusCode: 400, code: 'json_and_tender_header_required' })
         }
-        const value = await handler(body)
+        const value = await handler(body, req)
         send(res, 200, { ok: true, value })
       } catch (error) {
         send(res, errorStatus(error), { ok: false, error: errorInfo(error) })
@@ -71,6 +92,184 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, packa
   register('/api/tender/companion/bootstrap', 'GET', async () => {
     const { store, config } = await getRuntime()
     return getCompanionBootstrap({ store, config, configStoreDir: getConfigStoreDir() })
+  })
+
+  register('/api/tender/companion/agent-search/config', 'GET', async () => {
+    const { config } = await getRuntime()
+    return getAgentSearchConfig({ sourceConfigDir: config.root, storeDir: getConfigStoreDir() })
+  })
+
+  register('/api/tender/companion/agent-search/config/save', 'POST', async body => {
+    const { config } = await getRuntime()
+    return saveAgentSearchConfig({ sourceConfigDir: config.root, storeDir: getConfigStoreDir(), actor: required(body.actor, 'actor'), expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'), budget: body.budget })
+  })
+
+  register('/api/tender/companion/agent-search/runs', 'GET', async () => {
+    const { store } = await getRuntime()
+    return { items: store.db.prepare('SELECT * FROM agent_search_runs ORDER BY created_at DESC LIMIT 20').all().map(row => ({ searchId: row.search_id, runId: row.collection_run_id, status: row.status, budget: JSON.parse(row.budget_json), spent: JSON.parse(row.spent_json), trace: JSON.parse(row.trace_json), createdAt: row.created_at })) }
+  })
+
+  register('/api/tender/companion/agent-search/status', 'GET', async (_body, req) => {
+    const { store } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return getAgentSearchStatus({ store, searchId: required(url.searchParams.get('searchId'), 'searchId') })
+  })
+
+  register('/api/tender/companion/agent-search/run', 'POST', async body => {
+    if (!getSessionController) throw Object.assign(new Error('session_unavailable'), { statusCode: 503, code: 'SESSION_UNAVAILABLE' })
+    const { store, config } = await getRuntime()
+    const plan = startAgentSearch({ store, config, actor: required(body.actor, 'actor'), profileIds: Array.isArray(body.profileIds) ? body.profileIds : [], projectId: body.projectId ?? null, sourceIds: Array.isArray(body.sourceIds) ? body.sourceIds : [], mode: body.mode ?? 'discovery', budget: body.budget ?? {} })
+    const controller = getSessionController()
+    let session
+    try {
+      session = await controller.create({ cwd: packageRoot, agentPreset: 'minimal' })
+      const prompt = `继续已有的招投标 Agent 检索运行 searchId=${plan.searchId}。先调用 tender_search_status 读取预算和 trace，再按 tender-intelligence skill 执行。本次模式=${plan.mode}，项目=${plan.projectId ?? '无'}，允许来源=${plan.sources.map(source => source.id).join(',')}，计划查询=${JSON.stringify(plan.queries)}。${plan.mode === 'project' ? '只围绕该项目补充后续阶段和原始信息，不做无关项目发现。' : '优先检索跟踪中的项目后续公告，再发现新项目。'}每次查询记录改写原因，两轮无增益或预算耗尽即停止。抓取原文后逐字段带 quote 调用 tender_submit_extraction，最后调用 tender_search_finish。不要创建定时任务或外部通知。`
+      await controller.prompt({ requestId: newId('web-search'), sessionId: session.sessionId, mode: 'queue', content: [{ type: 'text', text: prompt }] }, new AbortController().signal)
+    } catch (error) {
+      finishAgentSearch({ store, searchId: plan.searchId, status: 'failed', reason: error.message })
+      throw error
+    }
+    return { ...plan, sessionId: session.sessionId, status: 'queued' }
+  })
+
+  register('/api/tender/companion/projects', 'GET', async (_body, req) => {
+    const { store } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    let filters
+    try { filters = JSON.parse(url.searchParams.get('filters') ?? '{}') } catch { throw Object.assign(new Error('invalid_filters'), { statusCode: 400, code: 'INVALID_FILTERS' }) }
+    if (!filters || typeof filters !== 'object' || Array.isArray(filters)) throw Object.assign(new Error('invalid_filters'), { statusCode: 400, code: 'INVALID_FILTERS' })
+    return listProjects({ store, filters, page: filters.page ?? 1, pageSize: filters.pageSize ?? 20, sort: filters.sort ?? 'latest' })
+  })
+  register('/api/tender/companion/projects/detail', 'GET', async (_body, req) => {
+    const { store } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return getProjectDetail({ store, projectId: required(url.searchParams.get('id'), 'id') })
+  })
+
+  register('/api/tender/companion/projects/merge', 'POST', async body => {
+    const { store } = await getRuntime()
+    return mergeProjects({ store, sourceProjectId: required(body.sourceProjectId, 'sourceProjectId'), targetProjectId: required(body.targetProjectId, 'targetProjectId'), actor: required(body.actor, 'actor'), rationale: required(body.rationale, 'rationale') })
+  })
+
+  register('/api/tender/companion/projects/split', 'POST', async body => {
+    const { store } = await getRuntime()
+    return splitProject({ store, projectId: required(body.projectId, 'projectId'), actor: required(body.actor, 'actor'), rationale: required(body.rationale, 'rationale') })
+  })
+
+  register('/api/tender/companion/projects/tracking', 'POST', async body => {
+    const { store } = await getRuntime()
+    return setProjectTracking({ store, projectId: required(body.projectId, 'projectId'), status: required(body.status, 'status'), actor: required(body.actor, 'actor') })
+  })
+
+  register('/api/tender/companion/projects/export', 'POST', async body => {
+    const { store, config, dataDir } = await getRuntime()
+    return exportProjects({ store, config, filters: body.filters ?? {}, format: required(body.format, 'format'), actor: required(body.actor, 'actor'), owner: body.owner, outputDir: `${dataDir}/project-exports` })
+  })
+
+  register('/api/tender/companion/profiles', 'GET', async () => {
+    const { config } = await getRuntime()
+    return listManagedProfiles({ storeDir: getConfigStoreDir(), sourceConfigDir: config.root })
+  })
+
+  register('/api/tender/companion/profiles/save', 'POST', async body => {
+    const { config } = await getRuntime()
+    return saveManagedProfile({
+      sourceConfigDir: config.root,
+      storeDir: getConfigStoreDir(),
+      profile: body.profile,
+      create: body.create === true,
+      actor: required(body.actor, 'actor'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/profiles/dictionaries', 'POST', async body => {
+    const { config } = await getRuntime()
+    return saveProfileDictionary({
+      sourceConfigDir: config.root,
+      storeDir: getConfigStoreDir(),
+      dictionary: required(body.dictionary, 'dictionary'),
+      entries: body.entries,
+      actor: required(body.actor, 'actor'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/profiles/rollback', 'POST', async body => {
+    return rollbackProfileVersion({
+      storeDir: getConfigStoreDir(),
+      versionId: required(body.versionId, 'versionId'),
+      requestedBy: required(body.requestedBy, 'requestedBy'),
+      rationale: required(body.rationale, 'rationale'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/profiles/rematch', 'POST', async body => {
+    const { store, config } = await getRuntime()
+    return rematchProfiles({
+      store,
+      sourceConfigDir: config.root,
+      storeDir: getConfigStoreDir(),
+      actor: required(body.actor, 'actor'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/sources', 'GET', async () => {
+    const { store, config } = await getRuntime()
+    return {
+      ...await listManagedSources({ storeDir: getConfigStoreDir(), sourceConfigDir: config.root }),
+      candidates: store.db.prepare(`SELECT id,name,url,discovery_evidence_json,quality_json,status,created_at FROM source_candidates ORDER BY created_at DESC LIMIT 100`).all().map(candidate => ({
+        ...candidate,
+        discoveryEvidence: JSON.parse(candidate.discovery_evidence_json),
+        convertedSourceId: JSON.parse(candidate.quality_json).convertedSourceId ?? null,
+      })),
+    }
+  })
+
+  register('/api/tender/companion/sources/save', 'POST', async body => {
+    const { config } = await getRuntime()
+    return saveManagedSource({
+      sourceConfigDir: config.root,
+      storeDir: getConfigStoreDir(),
+      source: body.source,
+      actor: required(body.actor, 'actor'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/sources/archive', 'POST', async body => {
+    const { config } = await getRuntime()
+    return archiveManagedSource({
+      sourceConfigDir: config.root,
+      storeDir: getConfigStoreDir(),
+      sourceId: required(body.sourceId, 'sourceId'),
+      actor: required(body.actor, 'actor'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/sources/convert-candidate', 'POST', async body => {
+    const { store, config } = await getRuntime()
+    return convertSourceCandidate({
+      store,
+      sourceConfigDir: config.root,
+      storeDir: getConfigStoreDir(),
+      candidateId: required(body.candidateId, 'candidateId'),
+      actor: required(body.actor, 'actor'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/sources/rollback', 'POST', async body => {
+    return rollbackConfigVersion({
+      storeDir: getConfigStoreDir(),
+      versionId: required(body.versionId, 'versionId'),
+      requestedBy: required(body.requestedBy, 'requestedBy'),
+      rationale: required(body.rationale, 'rationale'),
+      expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
   })
 
   register('/api/tender/companion/proposals', 'POST', async body => {

@@ -9,12 +9,12 @@ import { promisify } from 'node:util'
 
 const execute = promisify(execFile)
 const root = new URL('../../', import.meta.url).pathname
-const source = '/home/lewis/coding/已解密/副本-副本-新-招标项目导入表格填写20261207-1909——.xlsx'
+const source = process.env.TI_LEGACY_EXCEL_TEMPLATE
 const python = process.env.TI_PYTHON ?? join(root, '.runtime/python-venv/bin/python')
 
 async function available(t) {
   if (!existsSync(source) || !existsSync(python)) {
-    t.skip('User workbook and local openpyxl environment are required for this integration test')
+    t.skip('Set TI_LEGACY_EXCEL_TEMPLATE and TI_PYTHON to run the optional workbook integration test')
     return false
   }
   return true

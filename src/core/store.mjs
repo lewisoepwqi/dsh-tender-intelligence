@@ -5,13 +5,14 @@ import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { MIGRATIONS, SCHEMA_VERSION } from './schema.mjs'
 import { atomicWriteSync, ensureDirectory, newId, nowIso } from './util.mjs'
+import { refreshProjectTextIndex, syncProjectLifecycle } from './lifecycle.mjs'
 
 const TABLES = new Set([
   'sources', 'collection_runs', 'collection_run_sources', 'raw_documents', 'discovery_candidates',
   'organizations', 'organization_aliases', 'projects', 'procurement_rounds', 'lots', 'notices',
   'notice_lots', 'notice_documents', 'bid_records', 'awards', 'contracts', 'evidence',
   'match_results', 'match_run_results', 'agent_reviews', 'review_items', 'review_decisions',
-  'manual_records', 'source_candidates', 'entity_links', 'export_records', 'task_leases',
+  'manual_records', 'source_candidates', 'entity_links', 'export_records', 'task_leases', 'tracking_queue', 'agent_search_runs',
 ])
 
 const sha256 = content => createHash('sha256').update(content).digest('hex')
@@ -101,6 +102,7 @@ export function recoverInterruptedRuns(db, { now = () => new Date(), taskId } = 
     db.prepare('UPDATE collection_runs SET status=?, finished_at=?, summary_json=?, error_json=? WHERE run_id=?')
       .run('interrupted', timestamp, JSON.stringify(summary), JSON.stringify(errors), run.run_id)
     db.prepare('DELETE FROM task_leases WHERE run_id=?').run(run.run_id)
+    if (tableExists(db, 'agent_search_runs')) db.prepare("UPDATE agent_search_runs SET status='interrupted',updated_at=? WHERE collection_run_id=?").run(timestamp, run.run_id)
     recovered.push(run.run_id)
   }
   return recovered
@@ -117,6 +119,7 @@ function acquireLease(db, { taskId, runId, owner, now, leaseMs }) {
         JSON.stringify({ status: 'interrupted', interruptedRecoveredAt: timestamp, supersededByRunId: runId }),
         JSON.stringify([{ code: 'RUN_LEASE_TAKEN_OVER', message: `Expired lease superseded by ${runId}` }]),
         existing.run_id)
+    if (tableExists(db, 'agent_search_runs')) db.prepare("UPDATE agent_search_runs SET status='interrupted',updated_at=? WHERE collection_run_id=?").run(timestamp, existing.run_id)
   }
   db.prepare(`INSERT INTO task_leases(task_id,run_id,owner,acquired_at,expires_at) VALUES (?,?,?,?,?)
     ON CONFLICT(task_id) DO UPDATE SET run_id=excluded.run_id, owner=excluded.owner, acquired_at=excluded.acquired_at, expires_at=excluded.expires_at`)
@@ -234,6 +237,10 @@ export function openStore(databasePath, snapshotDirectory, options = {}) {
     close() {
       db.close()
     },
+  }
+  if (migration.to >= 4 && tableExists(db, 'tracking_queue')) {
+    syncProjectLifecycle(store)
+    refreshProjectTextIndex(store)
   }
   return store
 }

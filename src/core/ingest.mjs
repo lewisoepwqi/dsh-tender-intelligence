@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { makeId, normalizeKey, nowIso } from './util.mjs'
 import { parseDocument } from './parsers/index.mjs'
 import { screenNotice } from './screening.mjs'
+import { findProjectIdentityCandidates, refreshProjectTextIndex, resolveProjectIdentity, syncProjectLifecycle } from './lifecycle.mjs'
+import { classifyStage } from './stage.mjs'
 
 const PARSER_VERSION = 'public-html-v1'
 const json = value => JSON.stringify(value ?? null)
@@ -20,8 +22,8 @@ function organization(store, name, timestamp) {
   return id
 }
 
-export function review(store, { kind, entityType, entityId, reason, details = {}, timestamp }) {
-  const id = makeId('review', kind, entityType, entityId)
+export function review(store, { kind, entityType, entityId, reason, details = {}, timestamp, profileVersion }) {
+  const id = makeId('review', kind, entityType, entityId, ...(profileVersion ? [profileVersion] : []))
   insertIgnore(store, 'review_items', ['id', 'kind', 'entity_type', 'entity_id', 'reason', 'details_json', 'status', 'created_at', 'updated_at'], [id, kind, entityType, entityId, reason, json(details), 'open', timestamp, timestamp])
   store.db.prepare('UPDATE review_items SET reason=?,details_json=?,updated_at=? WHERE id=? AND status=\'open\'').run(reason, json(details), timestamp, id)
 }
@@ -42,7 +44,7 @@ export function ingestParsedDocument({ store, config, source, input, parsed, run
   const rawDocumentId = makeId('doc', source.id, canonicalUrl, contentHash)
   const textContent = parsed.notice?.contentText ?? input.html.replace(/<[^>]+>/g, ' ')
   const snapshotPath = store.writeSnapshot(contentHash, html)
-  return store.transaction(() => {
+  const result = store.transaction(() => {
     const summary = { rawDocumentsNew: 0, discoveryCandidatesNew: 0, projectsNew: 0, roundsNew: 0, noticesNew: 0, lotsNew: 0, bidsNew: 0, evidenceNew: 0, matchesNewOrChanged: 0 }
     summary.rawDocumentsNew += insertIgnore(store, 'raw_documents',
       ['id', 'source_id', 'url', 'final_url', 'source_notice_id', 'retrieved_at', 'http_status', 'content_type', 'headers_json', 'content_hash', 'snapshot_path', 'text_content', 'parser_version', 'kind', 'created_at'],
@@ -57,20 +59,39 @@ export function ingestParsedDocument({ store, config, source, input, parsed, run
       return summary
     }
     const notice = parsed.notice
+    const noticeStage = classifyStage(notice.title, notice.noticeTypeRaw)
     const buyerId = organization(store, notice.buyerName, timestamp)
     const strongIdentity = Boolean(notice.projectNumber && buyerId)
-    const projectId = strongIdentity
+    const identity = resolveProjectIdentity({ store, buyerId, projectNumber: notice.projectNumber, projectName: notice.projectName })
+    const projectId = identity.projectId ?? (strongIdentity
       ? makeId('project', buyerId, normalizeKey(notice.projectNumber))
-      : makeId('project', source.id, notice.sourceNoticeId)
+      : makeId('project', source.id, notice.sourceNoticeId))
+    const isNewProject = identity.projectId === null
     summary.projectsNew += insertIgnore(store, 'projects',
       ['id', 'project_number', 'project_name', 'buyer_id', 'region_raw', 'identity_status', 'raw_json', 'first_discovered_at', 'last_updated_at'],
       [projectId, notice.projectNumber, notice.projectName, buyerId, notice.regionRaw, strongIdentity ? 'strong_buyer_project_number' : 'unresolved', json({ sourceId: source.id, sourceNoticeId: notice.sourceNoticeId }), timestamp, timestamp])
     store.db.prepare('UPDATE projects SET project_name=?,region_raw=COALESCE(?,region_raw),raw_json=?,last_updated_at=? WHERE id=?')
       .run(notice.projectName, notice.regionRaw, json({ sourceId: source.id, sourceNoticeId: notice.sourceNoticeId }), timestamp, projectId)
     if (!strongIdentity) review(store, { kind: 'project_identity_unresolved', entityType: 'project', entityId: projectId, reason: 'Missing buyer or project number; do not auto-merge by title.', details: { title: notice.title }, timestamp })
+    if (isNewProject) {
+      for (const candidate of findProjectIdentityCandidates({ store, projectId })) {
+        store.db.prepare(`INSERT INTO entity_links(id,left_type,left_id,right_type,right_id,relation,method,confidence,evidence_json,status,created_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(makeId('link', 'identity-candidate', projectId, candidate.id), 'project', projectId, 'project', candidate.id, 'possible_same_project', 'deterministic_fuzzy', candidate.confidence, JSON.stringify({ reasons: candidate.reasons }), 'candidate', timestamp)
+        review(store, { kind: 'project_identity_candidate', entityType: 'project', entityId: projectId, reason: '发现疑似同一项目，需人工判断是否合并。', details: { candidateProjectId: candidate.id, confidence: candidate.confidence, reasons: candidate.reasons }, timestamp })
+      }
+    }
 
-    const roundId = makeId('round', projectId, notice.roundHint)
-    summary.roundsNew += insertIgnore(store, 'procurement_rounds', ['id', 'project_id', 'round_hint', 'round_label', 'raw_json', 'created_at'], [roundId, projectId, notice.roundHint, notice.roundHint, json({ evidenceTitle: notice.projectName }), timestamp])
+    const existingRoundCount = store.db.prepare('SELECT COUNT(*) AS count FROM procurement_rounds WHERE project_id=?').get(projectId).count
+    let roundHint = noticeStage.code === 'retender_notice' && notice.roundHint === 'initial' ? `retender-${existingRoundCount + 1}` : notice.roundHint
+    let roundId = identity.roundId && roundHint === 'initial' ? identity.roundId : makeId('round', projectId, roundHint)
+    const matchingNotice = store.db.prepare(`SELECT round_id FROM notices WHERE project_id=? AND lower(title)=lower(?)
+      AND substr(COALESCE(published_at,''),1,10)=substr(COALESCE(?,''),1,10)
+      ORDER BY CASE WHEN source_role IN ('original_publisher','authorized_api') THEN 0 ELSE 1 END,rowid LIMIT 1`).get(projectId, notice.title, notice.publishedAt)
+    if (matchingNotice) {
+      roundId = matchingNotice.round_id
+      roundHint = store.db.prepare('SELECT round_hint FROM procurement_rounds WHERE id=?').get(roundId)?.round_hint ?? roundHint
+    }
+    summary.roundsNew += insertIgnore(store, 'procurement_rounds', ['id', 'project_id', 'round_hint', 'round_label', 'raw_json', 'created_at'], [roundId, projectId, roundHint, roundHint, json({ evidenceTitle: notice.projectName }), timestamp])
     const roundCount = store.db.prepare('SELECT COUNT(*) AS count FROM procurement_rounds WHERE project_id=?').get(projectId).count
     if (roundCount > 1) review(store, { kind: 'procurement_round_relationship', entityType: 'project', entityId: projectId, reason: 'Multiple procurement rounds need lifecycle relationship verification.', details: { roundId }, timestamp })
 
@@ -129,10 +150,13 @@ export function ingestParsedDocument({ store, config, source, input, parsed, run
       store.db.prepare(`INSERT OR REPLACE INTO match_run_results(run_id,match_id,profile_version,entity_type,entity_id,disposition,matches_json,exclusion_json,reason,review_required,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
         .run(runId, matchId, String(config.targetProfiles.version), match.entityType, entityId, match.disposition, json(match.matches), json(match.exclusionTerms), match.reason, match.reviewRequired ? 1 : 0, timestamp)
-      if (match.reviewRequired) review(store, { kind: 'semantic_relevance', entityType: match.entityType, entityId, reason: match.reason, details: { profileVersion: config.targetProfiles.version, matches: match.matches }, timestamp })
+      if (match.reviewRequired) review(store, { kind: 'semantic_relevance', entityType: match.entityType, entityId, reason: match.reason, details: { profileVersion: config.targetProfiles.version, matches: match.matches }, timestamp, profileVersion: config.targetProfiles.version })
     }
     return summary
   })
+  syncProjectLifecycle(store)
+  refreshProjectTextIndex(store)
+  return result
 }
 
 export function parseAndIngest({ store, config, source, input, runId }) {

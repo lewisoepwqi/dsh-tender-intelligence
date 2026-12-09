@@ -91,8 +91,8 @@ test('failure classes separate fetch, parse, ingest, snapshot and config errors'
   assert.equal(classifyFailure(error('SOMETHING_NEW')), 'unknown')
 })
 
-test('a v2 database migrates to v3 without losing run or source rows', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'ti-migrate-v3-'))
+test('a v2 database migrates to v5 without losing run or source rows', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ti-migrate-v4-'))
   const dbPath = join(dir, 'intelligence.sqlite')
   const v2 = new DatabaseSync(dbPath)
   v2.exec(MIGRATIONS[0].sql)
@@ -101,17 +101,19 @@ test('a v2 database migrates to v3 without losing run or source rows', async () 
   v2.prepare("INSERT INTO collection_runs(run_id,task_id,config_hash,status,started_at,summary_json) VALUES ('run_v2','old-task','old-config','completed','2026-01-01','{}')").run()
   v2.prepare("INSERT INTO sources(id,config_json,enabled,updated_at) VALUES ('old-source','{}',0,'2026-01-01')").run()
   v2.close()
-  const v3 = openStore(dbPath, join(dir, 'snapshots'))
+  const v4 = openStore(dbPath, join(dir, 'snapshots'))
   try {
-    assert.equal(v3.db.prepare('PRAGMA user_version').get().user_version, 3)
-    assert.equal(v3.count('collection_runs'), 1)
-    assert.equal(v3.count('sources'), 1)
-    const run = v3.get('collection_runs', 'run_id', 'run_v2')
+    assert.equal(v4.db.prepare('PRAGMA user_version').get().user_version, 5)
+    assert.equal(v4.count('collection_runs'), 1)
+    assert.equal(v4.count('sources'), 1)
+    const run = v4.get('collection_runs', 'run_id', 'run_v2')
     assert.equal(run.status, 'completed')
     assert.ok('metrics_json' in run)
-    const columns = v3.db.prepare('PRAGMA table_info(collection_run_sources)').all().map(row => row.name)
+    const columns = v4.db.prepare('PRAGMA table_info(collection_run_sources)').all().map(row => row.name)
     assert.ok(columns.includes('ingested_count') && columns.includes('duration_ms') && columns.includes('failure_class'))
+    assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='project_fts'").get())
+    assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='agent_search_runs'").get())
   } finally {
-    v3.close()
+    v4.close()
   }
 })

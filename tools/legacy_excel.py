@@ -11,13 +11,75 @@ import datetime as dt
 import decimal
 import hashlib
 import json
+import os
+import re
 import sys
+import uuid
+import zipfile
 from pathlib import Path
 
 import openpyxl
 
-from analyze_workbooks import prepare_style_read_copy, sha256, scalar
-from import_business_workbooks import records
+def scalar(value):
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, (dt.datetime, dt.date, dt.time)):
+        return value.isoformat()
+    if isinstance(value, dt.timedelta):
+        return value.total_seconds()
+    return str(value)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def prepare_style_read_copy(path: Path, output_root: Path) -> tuple[Path, int]:
+    copy_dir = output_root / "_read_copies"
+    copy_dir.mkdir(parents=True, exist_ok=True)
+    target = copy_dir / f"{path.stem}.{os.getpid()}.xlsx"
+    temporary = copy_dir / f"{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp.xlsx"
+    replacements = 0
+    try:
+        with zipfile.ZipFile(path) as source, zipfile.ZipFile(temporary, "w") as destination:
+            for info in source.infolist():
+                payload = source.read(info.filename)
+                if info.filename == "xl/styles.xml":
+                    text = payload.decode("utf-8")
+                    text, count = re.subn(r"<fill\s*/>", '<fill><patternFill patternType="none"/></fill>', text)
+                    replacements += count
+                    payload = text.encode("utf-8")
+                destination.writestr(info, payload)
+        if replacements == 0:
+            raise ValueError("No empty fill elements found; refusing to claim a style repair")
+        with zipfile.ZipFile(path) as source, zipfile.ZipFile(temporary) as copied:
+            if source.namelist() != copied.namelist():
+                raise AssertionError("Read copy ZIP part list differs from source")
+            for name in source.namelist():
+                if name != "xl/styles.xml" and source.read(name) != copied.read(name):
+                    raise AssertionError(f"Read copy changed non-style part: {name}")
+        temporary.replace(target)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+    return target, replacements
+
+
+def records(ws):
+    data = [[scalar(cell.value) for cell in row] for row in ws.iter_rows()]
+    headers = data[0]
+    while headers and headers[-1] is None:
+        headers.pop()
+    output = []
+    for index, values in enumerate(data[1:], start=2):
+        values = values[:len(headers)] + [None] * max(0, len(headers) - len(values))
+        if any(value is not None and str(value).strip() for value in values):
+            output.append({"_row": index, **{header: values[position] for position, header in enumerate(headers)}})
+    return headers, output
 
 EXPECTED_PROJECT_HEADERS = [
     "负责人（必填）", "项目招标名称（必填）", "客户", "录入方式", "标包号",
@@ -153,7 +215,7 @@ def validate_project(record, dictionary):
         errors.append(issue("PROJECT_NAME_MISSING_CUSTOMER", "项目名称未完整包含客户全称"))
     if record.get("entryMode") == "分标包录入" and record.get("lotNumberRaw") is None:
         errors.append(issue("SPLIT_LOT_MISSING_NUMBER", "分标包录入时标包号为空"))
-    if record.get("stageRaw") == "中标结果公告":
+    if record.get("stageRaw") in ("中标结果公告", "中标（成交）结果公告"):
         if record.get("awardTypeRaw") is None:
             errors.append(issue("AWARD_TYPE_MISSING", "中标结果公告未填写项目中标类型"))
         if record.get("awardAmount", {}).get("normalizedWan") is None:
@@ -216,6 +278,12 @@ def export_workbook(template: Path, payload: dict, output: Path, review_path: Pa
     if [cell.value for cell in wb["招投标项目"][1][:21]] != EXPECTED_PROJECT_HEADERS or [cell.value for cell in wb["竞对及报价"][1][:10]] != EXPECTED_BID_HEADERS:
         raise ValueError("LEGACY_HEADER_MISMATCH")
     dictionary = payload.get("dictionary") or import_workbook(template)["dictionary"]
+    for stage in ("单一来源采购公示", "中标（成交）结果公告", "终止公告", "中标候选人公示", "政府采购合同公告", "验收结果公告"):
+        if stage not in dictionary.get("招标各阶段", []):
+            dictionary.setdefault("招标各阶段", []).append(stage)
+    for method in ("框架协议", "合作创新采购", "比选采购", "竞价采购", "谈判采购", "单源直接采购"):
+        if method not in dictionary.get("招标公告类型", []):
+            dictionary.setdefault("招标公告类型", []).append(method)
     for sheet_name, width in (("招投标项目", 21), ("竞对及报价", 10)):
         ws = wb[sheet_name]
         for row in ws.iter_rows(min_row=2, max_row=ws.max_row, max_col=width):

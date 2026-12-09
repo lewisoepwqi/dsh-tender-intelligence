@@ -1,5 +1,0 @@
-- insert:
-    - id: ti-p0-schedule-probe
-      name: '@local/dsh-ti-p0-probe/schedule'
-      config:
-        evidencePath: './.runtime/evidence/p0-schedule.json'
