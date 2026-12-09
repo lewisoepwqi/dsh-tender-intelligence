@@ -227,6 +227,45 @@ function splitTerms(value) {
   return String(value ?? '').split(/[,，、\n]+/).map(term => term.trim()).filter(Boolean)
 }
 
+export async function createBusinessScopeProposal({ sourceConfigDir, storeDir, description, keywords, excludeTerms = [], actor, summary }) {
+  if (typeof description !== 'string' || !description.trim()) throw fail('BUSINESS_DESCRIPTION_REQUIRED', 'description is required')
+  const terms = Array.isArray(keywords) ? keywords.map(term => String(term).trim()).filter(Boolean) : splitTerms(keywords)
+  if (!terms.length) throw fail('BUSINESS_KEYWORDS_REQUIRED', 'at least one keyword is required')
+  const exclusions = Array.isArray(excludeTerms) ? excludeTerms.map(term => String(term).trim()).filter(Boolean) : splitTerms(excludeTerms)
+  let current
+  try {
+    current = await getCurrentConfigVersion(storeDir)
+  } catch (error) {
+    if (error.code !== 'CONFIG_STORE_NOT_INITIALIZED') throw error
+    await initializeConfigStore({ sourceConfigDir, storeDir, createdBy: actor })
+    current = await getCurrentConfigVersion(storeDir)
+  }
+  const version = `business-profile-${Date.now()}`
+  const targetDocument = {
+    version,
+    status: 'created_by_business_wizard_pending_human_approval',
+    modules: [{
+      id: 'user-business',
+      profileId: version,
+      primaryModule: '用户业务范围',
+      moduleName: '用户业务范围',
+      definition: description.trim(),
+      keywords: terms,
+      excludeTerms: exclusions,
+    }],
+  }
+  const tasksDocument = parse(await readFile(join(current.configDir, 'tasks.yaml'), 'utf8'))
+  for (const task of tasksDocument.tasks ?? []) {
+    if (Array.isArray(task.targetProfiles)) task.targetProfiles = [version]
+  }
+  return createConfigProposal({
+    storeDir,
+    documents: { 'target-profiles.yaml': targetDocument, 'tasks.yaml': tasksDocument },
+    createdBy: actor,
+    summary: summary?.trim() || `业务范围：${description.trim()}；关注：${terms.join('、')}；暂不考虑：${exclusions.join('、') || '无'}`,
+  })
+}
+
 export async function runConfigWizard({ sourceConfigDir, storeDir, actor, prompt, confirm }) {
   if (typeof prompt !== 'function' || typeof confirm !== 'function') throw fail('WIZARD_INTERFACE_REQUIRED', 'prompt and confirm functions are required')
   let current
@@ -242,25 +281,7 @@ export async function runConfigWizard({ sourceConfigDir, storeDir, actor, prompt
   const keywords = splitTerms(await prompt('请用逗号列出关心的采购话题或关键词'))
   if (!keywords.length) throw fail('BUSINESS_KEYWORDS_REQUIRED', 'at least one keyword is required')
   const excludeTerms = splitTerms(await prompt('有哪些暂时不考虑（可留空）'))
-  const version = `business-profile-${Date.now()}`
-  const targetDocument = {
-    version,
-    status: 'created_by_business_wizard_pending_human_approval',
-    modules: [{
-      id: 'user-business',
-      profileId: version,
-      primaryModule: '用户业务范围',
-      moduleName: '用户业务范围',
-      definition: description,
-      keywords,
-      excludeTerms,
-    }],
-  }
-  const tasksDocument = parse(await readFile(join(current.configDir, 'tasks.yaml'), 'utf8'))
-  for (const task of tasksDocument.tasks ?? []) {
-    if (Array.isArray(task.targetProfiles)) task.targetProfiles = [version]
-  }
-  const proposal = await createConfigProposal({ storeDir, documents: { 'target-profiles.yaml': targetDocument, 'tasks.yaml': tasksDocument }, createdBy: actor, summary: `业务范围：${description}；关注：${keywords.join('、')}；暂不考虑：${excludeTerms.join('、') || '无'}` })
+  const proposal = await createBusinessScopeProposal({ sourceConfigDir, storeDir, description, keywords, excludeTerms, actor })
   const approved = await confirm({ proposal, summary: proposal.summary })
   if (!approved) return { proposal, current }
   const applied = await approveConfigProposal({ storeDir, proposalId: proposal.proposalId, approvedBy: actor, expectedCurrentVersionId: current.versionId })

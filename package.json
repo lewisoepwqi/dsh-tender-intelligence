@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/plugin/index.mjs",
+    "./client": "./src/client/client.js",
     "./core": "./src/core/index.mjs",
     "./package.json": "./package.json"
   },
@@ -31,6 +32,12 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
     }
   },
   "engines": {

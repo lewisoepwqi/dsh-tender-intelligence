@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-09T06:06:01.486Z",
+  "profile": "tender-web",
+  "port": 3081,
+  "flow": "four-step companion page",
+  "runs": [
+    {
+      "runId": "run_4b498a9c-6caa-478d-a6fe-714baf8032b8",
+      "status": "completed",
+      "startedAt": "2026-12-09T06:05:12.251Z",
+      "finishedAt": "2026-12-09T06:05:12.346Z",
+      "summary": {
+        "documentsSucceeded": 2,
+        "documentsFailed": 0,
+        "rawDocumentsNew": 0,
+        "discoveryCandidatesNew": 0,
+        "projectsNew": 0,
+        "roundsNew": 0,
+        "noticesNew": 0,
+        "lotsNew": 0,
+        "bidsNew": 0,
+        "evidenceNew": 0,
+        "matchesNewOrChanged": 13,
+        "status": "completed",
+        "newBusinessRecords": 0,
+        "hasNoNewOpportunities": true
+      },
+      "metrics": {
+        "durationMs": 95,
+        "sources": {
+          "ccgp": {
+            "status": "completed",
+            "startedAt": "2026-12-09T06:05:12.254Z",
+            "finishedAt": "2026-12-09T06:05:12.336Z",
+            "durationMs": 14,
+            "fetchedCount": 1,
+            "parsedCount": 1,
+            "ingestedCount": 1,
+            "failureClass": null,
+            "failures": []
+          },
+          "csg": {
+            "status": "completed",
+            "startedAt": "2026-12-09T06:05:12.267Z",
+            "finishedAt": "2026-12-09T06:05:12.341Z",
+            "durationMs": 69,
+            "fetchedCount": 1,
+            "parsedCount": 1,
+            "ingestedCount": 1,
+            "failureClass": null,
+            "failures": []
+          }
+        },
+        "failures": {
+          "fetch": 0,
+          "parse": 0,
+          "ingest": 0,
+          "snapshot": 0,
+          "config": 0,
+          "output": 0,
+          "unknown": 0
+        },
+        "model": {
+          "status": "unknown",
+          "requests": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costCny": null,
+          "basis": "not_exposed_by_dsh_tool_result"
+        },
+        "search": {
+          "status": "not_applicable",
+          "requests": 0,
+          "costCny": null,
+          "basis": "fixture_replay_has_no_search"
+        },
+        "outputs": {
+          "status": "completed",
+          "written": 1,
+          "unchanged": 0,
+          "failed": 0,
+          "recordedAt": "2026-12-09T06:05:12.361Z"
+        }
+      }
+    },
+    {
+      "runId": "run_50abfdb5-e111-4700-9ddd-f92a0d5b48eb",
+      "status": "completed",
+      "startedAt": "2026-12-09T06:04:41.932Z",
+      "finishedAt": "2026-12-09T06:04:42.041Z",
+      "summary": {
+        "documentsSucceeded": 2,
+        "documentsFailed": 0,
+        "rawDocumentsNew": 2,
+        "discoveryCandidatesNew": 0,
+        "projectsNew": 2,
+        "roundsNew": 2,
+        "noticesNew": 2,
+        "lotsNew": 13,
+        "bidsNew": 1,
+        "evidenceNew": 77,
+        "matchesNewOrChanged": 13,
+        "status": "completed",
+        "newBusinessRecords": 18,
+        "hasNoNewOpportunities": false
+      },
+      "metrics": {
+        "durationMs": 109,
+        "sources": {
+          "ccgp": {
+            "status": "completed",
+            "startedAt": "2026-12-09T06:04:41.936Z",
+            "finishedAt": "2026-12-09T06:04:42.033Z",
+            "durationMs": 56,
+            "fetchedCount": 1,
+            "parsedCount": 1,
+            "ingestedCount": 1,
+            "failureClass": null,
+            "failures": []
+          },
+          "csg": {
+            "status": "completed",
+            "startedAt": "2026-12-09T06:04:41.991Z",
+            "finishedAt": "2026-12-09T06:04:42.037Z",
+            "durationMs": 42,
+            "fetchedCount": 1,
+            "parsedCount": 1,
+            "ingestedCount": 1,
+            "failureClass": null,
+            "failures": []
+          }
+        },
+        "failures": {
+          "fetch": 0,
+          "parse": 0,
+          "ingest": 0,
+          "snapshot": 0,
+          "config": 0,
+          "output": 0,
+          "unknown": 0
+        },
+        "model": {
+          "status": "unknown",
+          "requests": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "costCny": null,
+          "basis": "not_exposed_by_dsh_tool_result"
+        },
+        "search": {
+          "status": "not_applicable",
+          "requests": 0,
+          "costCny": null,
+          "basis": "fixture_replay_has_no_search"
+        },
+        "outputs": {
+          "status": "completed",
+          "written": 1,
+          "unchanged": 0,
+          "failed": 0,
+          "recordedAt": "2026-12-09T06:04:42.050Z"
+        }
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision_6a900b4a-9cf6-4587-a61f-ce87d33390cb",
+      "review_item_id": "review_8c7724de9ebc95ed4d92ac22effc8475",
+      "decision": "confirm_relevant",
+      "decided_by": "我",
+      "rationale": "通过",
+      "decided_at": "2026-12-09T06:05:07.977Z",
+      "origin": "human"
+    },
+    {
+      "id": "decision_23e9b832-26ea-49ae-a32a-463a8c601602",
+      "review_item_id": "review_7b87c87dbea7bf17a3fcc43a61ae0c2e",
+      "decision": "confirm_relevant",
+      "decided_by": "我",
+      "rationale": "通过",
+      "decided_at": "2026-12-09T06:04:57.238Z",
+      "origin": "human"
+    }
+  ],
+  "confirmedMatches": [
+    {
+      "id": "match_ddf6d06c26adbbe8c1a99a368de959c7",
+      "entity_type": "lot",
+      "entity_id": "lot_e40ae8a60ec7e02174963d06b529337e",
+      "disposition": "confirmed_relevant",
+      "review_required": 0,
+      "updated_at": "2026-12-09T06:05:07.977Z"
+    }
+  ],
+  "configProposal": {
+    "proposalId": "proposal_9d4a5633-6a3a-4637-ae8e-9f6af0a6791f",
+    "status": "applied",
+    "summary": "业务范围：人力资源数字化；关注：薪酬体系；暂不考虑：无",
+    "createdBy": "我",
+    "approvedBy": "我",
+    "appliedAt": "2026-12-09T06:04:40.807Z"
+  },
+  "taskLeases": [],
+  "note": "The example run wrote real public fixture records into the live data directory. Business correctness of the human decisions was not evaluated by the agent."
+}

@@ -44,6 +44,18 @@
 - 人工决策写回 MatchResult：`confirmed_relevant` / `human_excluded` / `needs_human_review`；运行历史快照保持不可变。
 - 自动化测试 81/81；真实管道输入向导已验证。
 
+## P2 首次使用伴生页（Phase 2）
+
+- Plugins 页新增“招投标助手”四步向导：开始、来源与范围、确认方案、运行结果。
+- 客户端 bundle 已进入 rc.5 真实启动图；认证 API 全流程通过：未认证 401、跨源 403、提案/批准/试跑 200。
+- Host API：bootstrap、proposals、approve、rollback、run、decisions；全部复用 `ctx.connection.requestRejection`。
+- 页面只消费 Phase 1 核心配置store和人工决策 API，不另写配置逻辑。
+- 隔离 profile 真实验证证据：`docs/evidence/p2-companion-runtime.json`。
+- 完整四步页面交互已在 3081 真实验证：配置提案生成/批准、示例试跑、结果查看、人工确认均成功。
+- 示例首跑 `run_50abfdb5-e111-4700-9ddd-f92a0d5b48eb` 新增 18 条业务记录；复跑 `run_4b498a9c-6caa-478d-a6fe-714baf8032b8` 新增 0，幂等通过。
+- 用户确认后已清理两条 companion-example 运行及 fixture 业务记录；原有在线数据和两条人工确认保留，测试配置store已归档。证据：`docs/evidence/p2-companion-cleanup.json`。
+- 两条人工决策已记录，MatchResult 当前状态为 `confirmed_relevant`；证据：`docs/evidence/p2-companion-live.json`。
+
 ## 已实现的特定业务能力
 
 - 两份原件完整盘点，保留实际表头、工作表、字典、验证和检查说明。

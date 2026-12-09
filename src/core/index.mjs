@@ -22,3 +22,11 @@ export {
   rollbackConfigVersion,
   runConfigWizard,
 } from './config-proposals.mjs'
+export {
+  approveCompanionProposal,
+  createCompanionProposal,
+  decideCompanionReview,
+  getCompanionBootstrap,
+  rollbackCompanionVersion,
+  runCompanionTask,
+} from './companion.mjs'

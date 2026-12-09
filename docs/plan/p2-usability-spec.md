@@ -263,3 +263,11 @@ P2 不做：
 - 新增测试覆盖配置版本、审批冲突、回滚、管道输入、人工状态映射和旧决策兼容。
 - `npm run check`：81/81。
 - 下一步：Phase 2 最小原生伴生页，仅消费 Phase 1 核心 API，不另写配置逻辑。
+
+## 13. Phase 2 实施状态（2026-12-09）
+
+- 最小原生伴生页已实现：四步向导、配置提案预览/批准、示例与在线试跑、结果与原文依据、人工决策。
+- 认证 Host API 和客户端启动图已在隔离 profile 真实验证；证据：`docs/evidence/p2-companion-runtime.json`。
+- `npm run check`：89/89。
+- 剩余门禁：用户已认证 Plugins 页的完整四步交互已复验；证据：`docs/evidence/p2-companion-live.json`。
+- 下一步：发布 `0.1.1`。示例试跑写入 live 数据目录的记录已按用户要求清理，人工确认保留。

@@ -24,6 +24,7 @@ function pluginHarness(dataDir, configDir = `${root}config/examples`) {
     tools: { register: definition => { tools.set(definition.name, definition) } },
     skills: { register: definition => { skills.set(definition.name, definition) } },
     on: () => {},
+    inject: () => () => {},
   }
   apply(ctx, { configDir, dataDir })
   return { tools, skills }

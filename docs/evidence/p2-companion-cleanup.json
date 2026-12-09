@@ -1,0 +1,78 @@
+{
+  "apply": true,
+  "window": {
+    "start": "2026-12-09T06:04:41.932Z",
+    "end": "2026-12-09T06:05:12.346Z"
+  },
+  "runIds": [
+    "run_50abfdb5-e111-4700-9ddd-f92a0d5b48eb",
+    "run_4b498a9c-6caa-478d-a6fe-714baf8032b8"
+  ],
+  "sharedMatches": [],
+  "counts": {
+    "projects": 2,
+    "notices": 2,
+    "lots": 13,
+    "bids": 1,
+    "awards": 1,
+    "contracts": 0,
+    "rawDocuments": 2,
+    "evidence": 77,
+    "matchResults": 13,
+    "reviewItemsToDelete": 0,
+    "organizationsCandidates": 3,
+    "exportRecords": 2,
+    "collectionRunSources": 4,
+    "matchRunResults": 26
+  },
+  "rawDocumentIds": [
+    "doc_1b3970a57ada3016523a76eba04c608f",
+    "doc_311f2476510cbd12f2bacd2393a78486"
+  ],
+  "noticeIds": [
+    "notice_03338af1c1f7cb057acd3f0f4f41668c",
+    "notice_6d649104cbcee724d7f9b2e367137ba8"
+  ],
+  "lotIds": [
+    "lot_1607d7bb8c269103fc085194ffc7aa36",
+    "lot_1fe4e053e5e038f9f76650ec74beaa5f",
+    "lot_26ca5bf80c03699138f824c9d814c5ea",
+    "lot_28810f3443c818de8da998dd55a01b65",
+    "lot_42b7e9629773908286b7272d25182b6d",
+    "lot_44bde1b3b2c3b92bba40c91b75a243df",
+    "lot_49bf93aaafac4c7b0117540a208f9577",
+    "lot_792439aa8415e1f553fc5b48c0568bda",
+    "lot_b4667b8a4d34f0de1ddc7a25ac3b9a5f",
+    "lot_c90434a64b1b43466603629a930e8933",
+    "lot_d327e2edd913e3986247f3378a5d0adf",
+    "lot_e359b39e3a06cd51fed8201f1107ff9e",
+    "lot_e4a6356385ac448303d6d0eacb47983e"
+  ],
+  "projectIds": [
+    "project_85a83442e59388b2d714242e3b28a9de",
+    "project_a47ecdf3eb9bfda05bad41dc5555a852"
+  ],
+  "backupPath": ".runtime/live-data-v5/intelligence.sqlite.bak-before-companion-cleanup-2026-12-09T06-10-52-204Z",
+  "organizationsDeleted": 3,
+  "deletedSnapshots": [
+    "/home/lewis/coding/dsh-tender-intelligence/.runtime/live-data-v5/snapshots/cd4c3d94fd0c70c84b1c606b3b9e7966b27f4aa5171f521fdfadb2fe062d52b8.html",
+    "/home/lewis/coding/dsh-tender-intelligence/.runtime/live-data-v5/snapshots/6fffebcf4c2d007497eb111c1b708be803f9dff0de0a0757f5aa8c81d43c7028.html"
+  ],
+  "after": {
+    "companionRuns": 0,
+    "rawDocuments": 5,
+    "projects": 2,
+    "notices": 2,
+    "lots": 2,
+    "bids": 1,
+    "evidence": 23,
+    "reviewDecisions": 2,
+    "foreignKeyErrors": 0,
+    "integrity": [
+      "ok"
+    ]
+  },
+  "configStoreArchivedTo": ".runtime/live-data-v5/cleanup-archive/config-store-20261209-141107",
+  "humanDecisionsPreserved": true,
+  "originalOnlineDataPreserved": true
+}

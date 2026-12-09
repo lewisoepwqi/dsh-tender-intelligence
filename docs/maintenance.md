@@ -72,6 +72,16 @@
 - 没有人工确认标签的准确率、精确率、召回率输出 `not_evaluated`；成本没有实测依据输出 `unknown/null`。
 - 首轮基线见 `docs/evidence/eval-baseline-p1/`，不得把工程成功率当业务准确率。
 
+## 伴生页认证 API
+
+- `GET /api/tender/companion/bootstrap`：配置、来源、任务、最近运行和待办。
+- `POST /api/tender/companion/proposals`：创建业务范围提案。
+- `POST /api/tender/companion/proposals/approve`：按 expected revision 批准。
+- `POST /api/tender/companion/rollback`：回滚为新版本。
+- `POST /api/tender/companion/run`：执行示例或显式确认的在线任务。
+- `POST /api/tender/companion/decisions`：人工决策写回 MatchResult。
+- 所有路由先调用 `ctx.connection.requestRejection`；POST 还要求 JSON 和 `x-dsh-tender-request: 1`。未认证 401、跨源 403。
+
 ## 成本与权限
 
 - 先哈希去重，再解析/粗筛；模型只用于开放发现和复杂语义。

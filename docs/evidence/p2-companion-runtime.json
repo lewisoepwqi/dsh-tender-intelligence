@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-09T05:55:39.268Z",
+  "packageVersion": "0.1.0-poc.2",
+  "profile": "p2-companion",
+  "api": {
+    "schemaVersion": 1,
+    "observedAt": "2026-12-09T05:55:39.268Z",
+    "tokenExchangeStatus": 303,
+    "unauthenticated": {
+      "status": 401,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "unauthorized",
+          "message": "Authentication or request trust check failed."
+        }
+      }
+    },
+    "bootstrap": {
+      "status": 200,
+      "configStoreInitialized": false,
+      "sources": 3,
+      "tasks": 2
+    },
+    "proposal": {
+      "status": 200,
+      "proposalStatus": "pending_approval",
+      "baseVersionId": "version_4a1257bb-e853-422c-bd2d-39947948f602"
+    },
+    "approval": {
+      "status": 200,
+      "appliedStatus": "applied"
+    },
+    "run": {
+      "status": 200,
+      "runStatus": "completed",
+      "documentsSucceeded": 2,
+      "headline": "试跑完成"
+    },
+    "after": {
+      "status": 200,
+      "currentVersionId": "version_90e9f715-cf4a-495c-a321-40896a4f8d7e",
+      "recentRuns": 1
+    },
+    "crossOrigin": {
+      "status": 403,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "forbidden",
+          "message": "Authentication or request trust check failed."
+        }
+      }
+    },
+    "passed": true,
+    "note": "The launch token and cookie were used only inside this process and are not included in evidence."
+  },
+  "clientBootGraph": {
+    "companionPresent": true,
+    "consoleErrors": [],
+    "passed": true,
+    "entryCount": 76
+  },
+  "temporaryWebProcessStopped": true,
+  "userTenderWebProcessUntouched": true,
+  "note": "Full four-step page interaction still requires a user-authenticated Plugins page; API and boot graph are verified."
+}

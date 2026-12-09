@@ -114,6 +114,7 @@ node src/cli/main.mjs eval run --dataset eval/datasets/tender-eval-v1 \
 - 快照只能来自实际获取的启用来源；搜索摘要不等于原始事实。
 - 语义结果必须含模块、理由和原文证据，入库仍是推断，不是人工确认。
 - 所有工具输出经过 lossless JSON 序列化；人工确认只能由 CLI `review-decide` 记录。
+- Plugins 页提供“招投标助手”伴生页：四步首次使用向导、配置提案预览与批准、示例/在线试跑、结果与原文依据查看。所有写操作走认证 Host API，并要求显式处理人。
 
 ## 持久化与维护
 

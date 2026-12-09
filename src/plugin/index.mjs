@@ -12,6 +12,7 @@ import { applyAgentReview } from '../core/agent-review.mjs'
 import { assertAllowedUrl } from '../core/util.mjs'
 import { losslessStringify } from '../core/lossless-json.mjs'
 import { classifyFailure, emptyRunMetrics, exportRunObserved, recordSourceObservation } from '../core/metrics.mjs'
+import { registerCompanionApi } from './companion-api.mjs'
 
 export const name = 'tender-intelligence'
 export const inject = ['tools', 'skills']
@@ -34,10 +35,11 @@ export function apply(ctx, rawConfig = {}) {
   if (rawConfig.enabled === false) return
   let runtime = null
   let runtimeKey = null
+  const getDataDir = () => resolve(rawConfig.dataDir ?? process.env.TI_DATA_HOME ?? join(homedir(), '.local', 'share', 'dsh-tender-intelligence'))
   const getRuntime = async () => {
     const defaultConfig = rawConfig.configDir ?? process.env.TI_CONFIG_DIR ?? join(packageRoot, 'config/examples')
     const configDir = resolve(defaultConfig)
-    const dataDir = resolve(rawConfig.dataDir ?? process.env.TI_DATA_HOME ?? join(homedir(), '.local', 'share', 'dsh-tender-intelligence'))
+    const dataDir = getDataDir()
     const key = `${configDir}\n${dataDir}`
     if (!runtime || runtimeKey !== key) {
       runtime?.store.close()
@@ -56,6 +58,14 @@ export function apply(ctx, rawConfig = {}) {
   ctx.on('dispose', () => {
     runtime?.store.close()
     runtime = null
+  })
+
+  ctx.inject(['webServer', 'connection'], scope => {
+    registerCompanionApi(scope, {
+      getRuntime,
+      getConfigStoreDir: () => resolve(rawConfig.configStore ?? join(getDataDir(), 'config-store')),
+      packageRoot,
+    })
   })
 
   ctx.tools.register(tool({
