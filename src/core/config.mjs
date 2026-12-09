@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { parse } from 'yaml'
 import { stableHash } from './util.mjs'
+import { configError, validateConfigDocuments } from './validation.mjs'
 
 const REQUIRED = ['sources.yaml', 'target-profiles.yaml', 'output-profiles.yaml', 'tasks.yaml', 'rule-pack.yaml']
 const ADAPTERS = new Set(['ccgp', 'csg', 'static-html', 'authorized_api_only', 'unassigned', 'manual'])
@@ -36,9 +37,21 @@ export async function loadConfig(configDir) {
   const root = resolve(configDir)
   const documents = {}
   for (const name of REQUIRED) {
-    const text = await readFile(resolve(root, name), 'utf8')
-    documents[name] = parse(text)
+    let text
+    try {
+      text = await readFile(resolve(root, name), 'utf8')
+    } catch (error) {
+      throw configError([{ severity: 'error', file: name, path: '$', message: `cannot read required file: ${error.message}` }])
+    }
+    try {
+      documents[name] = parse(text)
+    } catch (error) {
+      throw configError([{ severity: 'error', file: name, path: '$', message: `YAML parse failed: ${error.message}` }])
+    }
   }
+  const validationIssues = validateConfigDocuments(documents)
+  if (validationIssues.some(issue => issue.severity === 'error')) throw configError(validationIssues)
+  const warnings = validationIssues.filter(issue => issue.severity === 'warning')
   const sourceDoc = documents['sources.yaml']
   const outputDoc = documents['output-profiles.yaml']
   const taskDoc = documents['tasks.yaml']
@@ -74,6 +87,8 @@ export async function loadConfig(configDir) {
     targetProfiles,
     rules: documents['rule-pack.yaml'],
     raw: documents,
+    warnings,
+    validation: { status: 'valid', warningCount: warnings.length },
   }
 }
 

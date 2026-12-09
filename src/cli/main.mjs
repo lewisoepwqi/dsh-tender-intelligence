@@ -59,7 +59,7 @@ async function main() {
   const { configDir, dataDir, outputDir } = paths(args)
   const config = await loadConfig(configDir)
   if (command === 'validate-config') {
-    print({ status: 'valid', configHash: config.configHash, sources: config.sources.size, tasks: config.tasks.size, outputProfiles: config.outputs.size, targetProfileVersion: config.targetProfiles.version })
+    print({ status: 'valid', configHash: config.configHash, sources: config.sources.size, tasks: config.tasks.size, outputProfiles: config.outputs.size, targetProfileVersion: config.targetProfiles.version, warnings: config.warnings })
     return
   }
   if (command === 'sources') {
