@@ -33,6 +33,7 @@
 - replay 评估执行二次幂等、输出一致性和真实子进程 SIGKILL 中断恢复。
 - discovery 只做搜索提示约束检查；trace 为独立预留模式，均不联网、不虚报召回率。
 - 首轮报告：`docs/evidence/eval-baseline-p1/`。工程指标已实测，业务准确率类指标均为 not_evaluated。
+- 3081 同库真实在线复验：`run_4f197721-740e-48e6-a949-b94fc31e5441`，5 文档、0 失败、0 业务新增；来源健康、耗时、搜索请求与输出状态均已记录。证据：`docs/evidence/poc2-live-metrics.json`。
 
 ## 已实现的特定业务能力
 

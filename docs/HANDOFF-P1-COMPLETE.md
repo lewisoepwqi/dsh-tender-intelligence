@@ -33,6 +33,7 @@
 - 真实在线 fixture 的来源计数、robots 失败分类和来源健康状态。
 - 评估基线：5 个真实快照离线获取成功率 1.0、幂等率 1.0、输出一致性 1.0、中断恢复通过。
 - `0.1.0-poc.2.tgz` 安装到全新隔离 DSH profile：包非软链，fixture 和 eval manifest 随包存在，6 个工具全部 lossless JSON，Skill 加载成功。证据：`docs/evidence/poc2-package-runtime.json`。
+- 用户在 3081 重启后，只读工具验证通过；随后用同一 live 配置和数据目录执行真实在线复验 `run_4f197721-740e-48e6-a949-b94fc31e5441`：5 文档、0 失败、0 业务新增，指标完整。证据：`docs/evidence/poc2-live-metrics.json`。
 - 上述数字是工程指标，不是业务准确率。
 
 ## 未验证

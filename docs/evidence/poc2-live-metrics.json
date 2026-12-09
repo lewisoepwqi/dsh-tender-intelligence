@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-09T04:48:33.394Z",
+  "packageVersion": "0.1.0-poc.2",
+  "profile": "tender-web",
+  "port": 3081,
+  "execution": "CLI against the same live config and data directory; no model call, no scheduler, no process stop",
+  "runId": "run_4f197721-740e-48e6-a949-b94fc31e5441",
+  "status": "completed",
+  "summary": {
+    "documentsSucceeded": 5,
+    "documentsFailed": 0,
+    "sourcesSucceeded": 2,
+    "sourcesFailed": 0,
+    "rawDocumentsNew": 0,
+    "discoveryCandidatesNew": 0,
+    "projectsNew": 0,
+    "roundsNew": 0,
+    "noticesNew": 0,
+    "lotsNew": 0,
+    "bidsNew": 0,
+    "evidenceNew": 0,
+    "matchesNewOrChanged": 2,
+    "status": "completed",
+    "newBusinessRecords": 0,
+    "hasNoNewOpportunities": true
+  },
+  "errors": [],
+  "metrics": {
+    "durationMs": 9464,
+    "sources": {
+      "ccgp": {
+        "status": "completed",
+        "startedAt": "2026-12-09T04:48:10.670Z",
+        "finishedAt": "2026-12-09T04:48:16.922Z",
+        "durationMs": 6252,
+        "fetchedCount": 3,
+        "parsedCount": 3,
+        "ingestedCount": 3,
+        "failureClass": null,
+        "failures": []
+      },
+      "csg": {
+        "status": "completed",
+        "startedAt": "2026-12-09T04:48:16.936Z",
+        "finishedAt": "2026-12-09T04:48:20.112Z",
+        "durationMs": 3176,
+        "fetchedCount": 2,
+        "parsedCount": 2,
+        "ingestedCount": 2,
+        "failureClass": null,
+        "failures": []
+      }
+    },
+    "failures": {
+      "fetch": 0,
+      "parse": 0,
+      "ingest": 0,
+      "snapshot": 0,
+      "config": 0,
+      "output": 0,
+      "unknown": 0
+    },
+    "model": {
+      "status": "unknown",
+      "requests": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "costCny": null,
+      "basis": "not_exposed_by_dsh_tool_result"
+    },
+    "search": {
+      "status": "measured",
+      "requests": 5,
+      "costCny": null,
+      "budget": {
+        "maxPagesPerSource": 1,
+        "maxDetailsPerSource": 2,
+        "maxDurationSeconds": 180
+      },
+      "basis": "http_client_get_attempts"
+    },
+    "outputs": {
+      "status": "completed",
+      "written": 2,
+      "unchanged": 1,
+      "failed": 0,
+      "recordedAt": "2026-12-09T04:48:20.183Z"
+    }
+  },
+  "sources": [
+    {
+      "id": "ccgp",
+      "health_status": "healthy",
+      "last_success_at": "2026-12-09T04:48:16.922Z",
+      "quality_json": "{\"lastRunId\":\"run_4f197721-740e-48e6-a949-b94fc31e5441\",\"mode\":\"online_discovery\",\"durationMs\":6252,\"fetchedCount\":3,\"parsedCount\":3,\"ingestedCount\":3,\"failureClass\":null,\"lastErrors\":[]}",
+      "quality": {
+        "lastRunId": "run_4f197721-740e-48e6-a949-b94fc31e5441",
+        "mode": "online_discovery",
+        "durationMs": 6252,
+        "fetchedCount": 3,
+        "parsedCount": 3,
+        "ingestedCount": 3,
+        "failureClass": null,
+        "lastErrors": []
+      }
+    },
+    {
+      "id": "csg",
+      "health_status": "healthy",
+      "last_success_at": "2026-12-09T04:48:20.112Z",
+      "quality_json": "{\"lastRunId\":\"run_4f197721-740e-48e6-a949-b94fc31e5441\",\"mode\":\"online_discovery\",\"durationMs\":3176,\"fetchedCount\":2,\"parsedCount\":2,\"ingestedCount\":2,\"failureClass\":null,\"lastErrors\":[]}",
+      "quality": {
+        "lastRunId": "run_4f197721-740e-48e6-a949-b94fc31e5441",
+        "mode": "online_discovery",
+        "durationMs": 3176,
+        "fetchedCount": 2,
+        "parsedCount": 2,
+        "ingestedCount": 2,
+        "failureClass": null,
+        "lastErrors": []
+      }
+    }
+  ],
+  "taskLeases": [],
+  "note": "Engineering observability verification only; not business accuracy."
+}
