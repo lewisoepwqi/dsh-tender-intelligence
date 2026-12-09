@@ -1,6 +1,6 @@
 {
   "name": "dsh-tender-intelligence",
-  "version": "0.1.0-poc.1",
+  "version": "0.1.0-poc.2",
   "private": true,
   "description": "Evidence-bound, source-centric tender and procurement intelligence for DeepSeek Harness.",
   "type": "module",

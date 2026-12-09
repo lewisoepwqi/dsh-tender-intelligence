@@ -18,6 +18,11 @@
 | R9 | 人工确认无记录要素 | `review_items` 仅 status | 人工与 Agent 判断混淆 | 新增 `review_decisions` 追加式表：决策人、决策、依据、时间、撤销关系；`review_items.status` 由最新有效决策派生；Agent 不能写入此表 | 记录、撤销、再决策可追溯；Agent 路径写入被拒 |
 | R10 | 包与文档一致性 | `files` 含 `docs/`、`fixtures/public/` | 带入不应发布内容或版本不一致 | `verify-package` 检查版本号一致、禁止路径（`.runtime/`、`business-input/`、凭据模式）、必需文件存在 | 打包后检查通过；从 `.tgz` 安装到隔离 profile 复验 6 个工具与 Skill |
 
+## 实施状态（2026-12-09）
+
+- R1–R10：已实现并通过自动化测试；真实 v1/v2 数据库副本迁移已验证；`0.1.0-poc.2` 已从 `.tgz` 安装到全新隔离 DSH profile，6 个工具与 Skill 复验通过。
+- 未验证：真实断电、生产长期稳定性、模型 token 与实际账单。
+
 ## 明确不做
 
 - 不评估现有候选的业务相关性，不修改正式画像/规则/来源启用状态。

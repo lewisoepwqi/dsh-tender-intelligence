@@ -126,6 +126,23 @@ test('an expired lease is taken over and the abandoned run is marked interrupted
   }
 })
 
+test('heartbeat renews the task lease for long-running work', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ti-heartbeat-'))
+  let current = new Date('2026-12-09T00:00:00.000Z')
+  const store = openStore(join(dir, 'intelligence.sqlite'), join(dir, 'snapshots'), { now: () => current, leaseMs: 60000 })
+  try {
+    const run = store.startRun({ taskId: 'long-task', configHash: 'cfg' })
+    const before = store.db.prepare('SELECT expires_at FROM task_leases WHERE task_id=?').get('long-task').expires_at
+    current = new Date(current.getTime() + 30000)
+    store.heartbeatRun(run.runId)
+    const after = store.db.prepare('SELECT expires_at FROM task_leases WHERE task_id=?').get('long-task').expires_at
+    assert.ok(Date.parse(after) > Date.parse(before))
+    assert.equal(store.db.prepare('SELECT heartbeat_at FROM collection_runs WHERE run_id=?').get(run.runId).heartbeat_at, current.toISOString())
+  } finally {
+    store.close()
+  }
+})
+
 test('a killed process leaves an interrupted run that can be rerun', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ti-crash-'))
   const dbPath = join(dir, 'intelligence.sqlite')

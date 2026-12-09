@@ -4,11 +4,13 @@
 
 - DSH profile：`tender-web`
 - DSH_HOME：`/home/lewis/coding/dsh-tender-intelligence/.runtime/dsh-home`
-- 插件：`dsh-tender-intelligence@0.1.0-poc.1`
+- 插件：`dsh-tender-intelligence@0.1.0-poc.2`
 - 默认配置：`config/examples`（离线真实公告）
 - 默认数据：`/home/lewis/coding/dsh-tender-intelligence/.runtime/tender-demo-data`
 - 已验证：`tender_run` 成功，2 项目、2 公告、13 标包，Skill 加载成功。
 - 临时探针和测试 Web 进程均已清理；没有启动永久后台任务。
+- P1 增加自动迁移/备份、任务租约、中断恢复、运行指标和 lossless JSON。新版本首次打开旧库时会在数据库旁生成 `.bak-v<from>-<timestamp>`；不要删除备份，除非已确认恢复无误。
+- `tender-web` 可能由用户持续运行；升级或排障时不要擅自停止该进程。
 
 ## 启动默认离线模式
 
@@ -81,6 +83,20 @@ dsh --profile tender-web \
   --patch /home/lewis/coding/dsh-tender-intelligence/deploy/profiles/tender-demo.patch.yml \
   --host 127.0.0.1 --port 3081 --no-open
 ```
+
+## 离线评估与人工复核
+
+```bash
+node src/cli/main.mjs eval run \
+  --dataset eval/datasets/tender-eval-v1 --split dev --mode replay \
+  --out .runtime/eval-baseline --config-dir config/examples
+
+node src/cli/main.mjs review-decide --review-item review_xxx \
+  --decision resolve --decided-by "reviewer-name" \
+  --rationale "Checked original notice." --data-dir .runtime/tender-demo-data
+```
+
+评估报告不代表业务准确率；没有人工确认标签的指标保持未评估。人工决策只能通过 CLI 记录，Agent 工具不能代写。
 
 ## 仍需用户完成
 

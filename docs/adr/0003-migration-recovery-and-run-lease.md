@@ -1,6 +1,6 @@
 # ADR-0003：Schema 迁移、备份恢复与运行租约
 
-- 状态：proposed（P1，待审查）
+- 状态：accepted（P1）
 - 日期：2026-12-09
 
 ## 背景
@@ -14,7 +14,7 @@
 3. **库版本比代码新时拒绝打开**（保持现状）。
 4. **运行租约**：新增 `task_leases(task_id PK, run_id, owner, acquired_at, expires_at)`。获取租约是原子的“插入或接管已过期租约”；运行期间定时续约；结束时释放。被占用时返回 `TASK_LOCKED`。
 5. **清理中断的运行**：打开数据库或开始运行时，没有有效租约且状态仍为 `running` 的运行会被标为 `interrupted`，并记录原因。业务写入本来就按文档在事务中完成并且幂等，所以恢复就是重新运行一次，不需要续传游标。
-6. v2 迁移内容：`task_leases`、`collection_runs.heartbeat_at`、`review_decisions`（见 ADR-0004）、运行指标字段。
+6. v2 迁移内容：`task_leases`、`collection_runs.heartbeat_at`、`review_decisions`（见 ADR-0004）。v3 迁移内容：`collection_runs.metrics_json` 和 `collection_run_sources` 的 ingested/duration/failure/metrics 字段。
 
 ## 后果
 

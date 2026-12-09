@@ -38,6 +38,7 @@ export async function runOnlineDiscovery({ store, config, task, now = new Date()
   registerSources(store, config)
   const started = Date.now()
   const { runId } = store.startRun({ taskId: task.id, configHash: config.configHash })
+  const stopHeartbeat = store.startHeartbeat(runId)
   const summary = emptySummary()
   const errors = []
   const metrics = emptyRunMetrics()
@@ -137,5 +138,7 @@ export async function runOnlineDiscovery({ store, config, task, now = new Date()
     summary.hasNoNewOpportunities = false
     store.finishRun(runId, summary.status, summary, errors, metrics)
     throw error
+  } finally {
+    stopHeartbeat()
   }
 }

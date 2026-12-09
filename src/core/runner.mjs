@@ -56,6 +56,7 @@ async function fixtureInput(workspaceRoot, fixturePath) {
 export async function runFixtureReplay({ store, config, task, workspaceRoot }) {
   registerSources(store, config)
   const { runId } = store.startRun({ taskId: task.id, configHash: config.configHash })
+  const stopHeartbeat = store.startHeartbeat(runId)
   const summary = EMPTY_SUMMARY()
   const errors = []
   const metrics = emptyRunMetrics()
@@ -112,5 +113,7 @@ export async function runFixtureReplay({ store, config, task, workspaceRoot }) {
     summary.hasNoNewOpportunities = false
     store.finishRun(runId, summary.status, summary, errors, metrics)
     throw error
+  } finally {
+    stopHeartbeat()
   }
 }

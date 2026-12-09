@@ -204,6 +204,23 @@ export function openStore(databasePath, snapshotDirectory, options = {}) {
       })
       return timestamp
     },
+    startHeartbeat(runId, intervalMs = 60000) {
+      let stopped = false
+      const timer = setInterval(() => {
+        if (stopped) return
+        try {
+          store.heartbeatRun(runId)
+        } catch {
+          stopped = true
+          clearInterval(timer)
+        }
+      }, intervalMs)
+      timer.unref?.()
+      return () => {
+        stopped = true
+        clearInterval(timer)
+      }
+    },
     finishRun(runId, status, summary, errors = [], metrics = {}) {
       const finishedAt = now().toISOString()
       const run = db.prepare('SELECT started_at FROM collection_runs WHERE run_id=?').get(runId)

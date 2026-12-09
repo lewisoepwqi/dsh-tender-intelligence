@@ -1,11 +1,11 @@
 # 招投标情报评估报告
 
-- 生成时间：2026-12-09T04:17:40.449Z
+- 生成时间：2026-12-09T04:24:04.895Z
 - 数据集：`tender-eval-v1` / `2026-12-09.1`
 - Manifest SHA-256：`580a4b1add2fd1bbb361f4daf9fc2d9c7268b7ac316faf9ff53f18a52b0f4097`
 - Split：`dev`（样本 6，实际尝试 5）
 - 模式：`replay`；状态：**completed**
-- 包版本：`0.1.0-poc.1`；代码 SHA-256：`6dcb65884a34e03ccee4ef7fb2dc9ca66f8e42b0577fdfe0664ba076d55b9d06`
+- 包版本：`0.1.0-poc.2`；代码 SHA-256：`b64d1fd07e61beee10a5e903094d05f15eef4afaa5e8d0f952f2ef003709e923`
 - Node：`v24.19.0`；DSH：`unknown`（声明范围 `>=0.2.2-rc.5 <0.3.0`）
 - 配置哈希：`b2869b603aba6c5cd77a88be57cf04e0829b3372c195efd5da64a29d92cc2a07`；画像版本：`1`；规则版本：`1`
 
@@ -34,7 +34,7 @@
 | reliability.interruptionRecovery | true | measured | 1 | child process SIGKILL followed by reopen and successful rerun |
 | reliability.taskSuccessRate | 1 | measured | 5 | sample task status |
 | reliability.outputConsistencyRate | 1 | measured | 5 | business export content hashes excluding run-specific Markdown reports |
-| cost.durationMs | 793 | measured | 10 | sum of first and second replay run durations |
+| cost.durationMs | 554 | measured | 10 | sum of first and second replay run durations |
 | cost.modelCostCny | unknown | unknown | 0 | not_exposed_by_dsh_tool_result |
 | cost.searchCostCny | unknown | unknown | 0 | not_exposed_by_dsh_tool_result |
 

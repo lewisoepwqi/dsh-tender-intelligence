@@ -1,6 +1,6 @@
 # DSH Tender Intelligence
 
-通用、可扩展、证据绑定的招投标情报 POC，按 DeepSeek Harness（DSH）插件交付。核心不是 Excel 填写器或单站爬虫：固定来源、人工历史数据、原始快照、项目/轮次/标包/公告/报价、语义复核、去重、运行记录和输出适配器相互分离。
+通用、可扩展、证据绑定的招投标情报 POC，按 DeepSeek Harness（DSH）插件交付。当前版本：`0.1.0-poc.2`。核心不是 Excel 填写器或单站爬虫：固定来源、人工历史数据、原始快照、项目/轮次/标包/公告/报价、语义复核、去重、运行记录和输出适配器相互分离。
 
 ## 当前真实状态
 
@@ -11,12 +11,16 @@
 - SQLite 事务与不可变快照，Project/Round/Lot/Notice/Bid/Award/Contract 最小模型及字段证据。
 - 高召回粗筛、逐包匹配、证据校验后的 `agent_inferred` 语义复核接口。
 - 重复执行幂等、每次运行匹配快照、独立输出状态、JSONL/Markdown 报告。
+- 逐版本 SQLite 迁移、升级前自动备份、任务租约与自动续约、中断恢复、快照完整性校验。
+- 声明式配置校验、来源健康、获取/解析/入库失败分类、耗时与输出状态；未知成本保持 `unknown/null`。
+- 全部 DSH 工具使用 lossless JSON；人工确认通过追加式决策记录，Agent 不能代写。
+- 版本化评估数据集、dev/holdout 隔离、离线回放评估、JSON/Markdown 报告和真实子进程中断注入。
 - 用户两份原始 Excel 只读解析、可编辑业务画像、857 条历史行未验证导入。
 - 原 Excel 21/10 列、字典及 9/22 组验证保留；真实一行项目 + 一行竞对往返一致。
 
 明确限制：
 
-- 当前无 `DEEPSEEK_API_KEY`，真实模型和子 Agent 尚未运行；语义接口测试不代表模型准确率。
+- 模型凭证由用户在 DSH 中配置，本仓库不读取、不复制、不输出。真实对话与语义复核已验证，但模型准确率、子 Agent 稳定性和实际成本尚未系统评估。
 - 负责人自动分配、历史数值 0 的含义及目标系统更新键未确认，正式 legacy Excel 输出默认禁用。
 - 只验证 CCGP 与南方电网两个在线来源；历史归纳的 30 个域名默认是未启用候选，不是已验证 API。
 - CEB robots 为 `Disallow: /`，不抓取；不绕过 SGCC 挑战、验证码、登录或付费墙。
@@ -77,6 +81,15 @@ node src/cli/main.mjs run --task legacy-history-import \
 node src/cli/main.mjs status --data-dir /path/to/data
 node src/cli/main.mjs reviews --data-dir /path/to/data --limit 20
 node src/cli/main.mjs export --run-id run_xxx --data-dir /path/to/data --output-dir /path/to/exports
+
+# 人工复核决策：必须显式填写确认人和依据；Agent 工具不提供此入口
+node src/cli/main.mjs review-decide --review-item review_xxx \
+  --decision resolve --decided-by "reviewer-name" --rationale "Checked original notice." \
+  --data-dir /path/to/data
+
+# 离线评估框架
+node src/cli/main.mjs eval run --dataset eval/datasets/tender-eval-v1 \
+  --split dev --mode replay --out .runtime/eval-baseline --config-dir config/examples
 ```
 
 默认数据目录为 `~/.local/share/dsh-tender-intelligence`，可用 `TI_DATA_HOME` 覆盖；配置用 `TI_CONFIG_DIR` 覆盖。CLI 不安装调度。
@@ -88,10 +101,11 @@ node src/cli/main.mjs export --run-id run_xxx --data-dir /path/to/data --output-
 - 在线调用需任务/来源启用并显式 `online=true`。
 - 快照只能来自实际获取的启用来源；搜索摘要不等于原始事实。
 - 语义结果必须含模块、理由和原文证据，入库仍是推断，不是人工确认。
+- 所有工具输出经过 lossless JSON 序列化；人工确认只能由 CLI `review-decide` 记录。
 
 ## 持久化与维护
 
-数据位于 `intelligence.sqlite`、内容寻址 `snapshots/` 和 `exports/`。配置、原始数据和输出不依赖插件安装目录。备份、恢复、配置版本及未决业务规则见 `docs/maintenance.md`。
+数据位于 `intelligence.sqlite`、内容寻址 `snapshots/` 和 `exports/`。配置、原始数据和输出不依赖插件安装目录。新版本打开旧库前自动生成 `intelligence.sqlite.bak-v<from>-<timestamp>` 备份；迁移失败会回滚。备份、恢复、租约、中断恢复、人工决策和评估口径见 `docs/maintenance.md` 与 `eval/README.md`。
 
 ## 调度
 

@@ -5,11 +5,16 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
 assert.equal(manifest.name, 'dsh-tender-intelligence')
+assert.equal(lock.version, manifest.version, 'package-lock version must match package.json')
+assert.equal(lock.packages[''].version, manifest.version, 'package-lock root version must match package.json')
 assert.equal(manifest.type, 'module')
 assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
 assert.ok(manifest.engines.dsh.includes('0.2.2-rc.5'))
 for (const path of manifest.files) {
+  assert.ok(!/(^|\/)(?:\.runtime|business-input|node_modules|\.git)(?:\/|$)/.test(path), `Forbidden packaged path: ${path}`)
+  assert.ok(!/\.(?:sqlite|sqlite-wal|sqlite-shm|pem|key|log)$/.test(path), `Forbidden packaged file type: ${path}`)
   if (path.endsWith('/')) assert.ok(existsSync(join(root, path)), `Missing packaged directory: ${path}`)
   else assert.ok(existsSync(join(root, path)), `Missing packaged file: ${path}`)
 }
