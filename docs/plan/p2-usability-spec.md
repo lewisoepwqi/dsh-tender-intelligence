@@ -90,6 +90,7 @@
 - 只有明确批准后才能应用。
 - 应用前必须校验 base revision，过期提案拒绝静默覆盖。
 - 应用时先写完整新版本目录并校验，再通过 DSH 的 revisioned 配置变更把 `configDir` 指向新版本。
+- Phase 1 的 CLI 参考实现使用 `<store>/current` 符号链接作为原子切换点；GUI 阶段通过认证 Host 接口切换同一指针。
 - 失败时保留旧配置和旧版本；回滚生成新版本，不删除历史。
 
 ### 4.3 确定性核心 API
@@ -123,7 +124,7 @@
 
 - 处理人必须来自认证身份或显式人工输入，不能由 Agent 代填。
 - 每次决策保存理由、时间、处理人和前序决策关系。
-- 事务内更新 ReviewItem、MatchResult 和 `match_run_results`/审计记录。
+- 事务内更新 ReviewItem、MatchResult 和审计记录；`match_run_results` 保持不可变，不被人工决策改写。
 - Agent 判断始终保持 `agent_inferred`，不得自动变成人工确认。
 - 修改 `docs/architecture/domain-model.md` 和新增/更新 ADR 后再实现。
 
@@ -254,3 +255,11 @@ P2 不做：
 - 配置版本保留期限、回滚粒度和审批人身份来源需在实施前确定。
 - 在线默认读取上限需根据实测和用户测试调整，当前示例值不作为最佳实践结论。
 - 四步文案和术语需做小规模业务用户任务测试后定稿。
+
+## 12. Phase 1 实施状态（2026-12-09）
+
+- 配置store、提案/审批/回滚、业务向导和 CLI 命令已实现。
+- 人工决策到 MatchResult 的状态闭环已实现，`match_run_results` 保持不可变。
+- 新增测试覆盖配置版本、审批冲突、回滚、管道输入、人工状态映射和旧决策兼容。
+- `npm run check`：81/81。
+- 下一步：Phase 2 最小原生伴生页，仅消费 Phase 1 核心 API，不另写配置逻辑。

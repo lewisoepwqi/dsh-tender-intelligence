@@ -84,6 +84,17 @@ dsh --profile tender-web \
   --host 127.0.0.1 --port 3081 --no-open
 ```
 
+## 业务配置向导
+
+```bash
+node src/cli/main.mjs configure \
+  --from config/examples --store .runtime/config-store --actor "business-user"
+node src/cli/main.mjs config current --store .runtime/config-store
+node src/cli/main.mjs config versions --store .runtime/config-store
+```
+
+向导不调用模型，先生成提案，确认后应用为新配置版本；旧版本和审计记录保留。
+
 ## 离线评估与人工复核
 
 ```bash

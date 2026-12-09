@@ -13,3 +13,12 @@ export { exportRunObserved, emptyRunMetrics } from './metrics.mjs'
 export { losslessParse, losslessStringify } from './lossless-json.mjs'
 export { loadDataset } from './eval/dataset.mjs'
 export { runEvaluation } from './eval/runner.mjs'
+export {
+  approveConfigProposal,
+  createConfigProposal,
+  getCurrentConfigVersion,
+  initializeConfigStore,
+  listConfigVersions,
+  rollbackConfigVersion,
+  runConfigWizard,
+} from './config-proposals.mjs'

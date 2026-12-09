@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-09T05:44:20.391Z",
+  "phase": "P2 Phase 1",
+  "tests": {
+    "command": "npm run check",
+    "total": 81,
+    "passed": 81,
+    "failed": 0
+  },
+  "configStore": {
+    "layout": "versions/<version-id>, current symlink, proposals/, audit/",
+    "proposalStates": ["pending_approval", "applied"],
+    "revisionConflictProtected": true,
+    "rollbackCreatesNewVersion": true,
+    "realCliWizard": {
+      "actor": "business-user",
+      "status": "applied",
+      "summary": "业务范围：我们主要做管理咨询；关注：薪酬体系、绩效体系；暂不考虑：办公家具",
+      "configDir": "/tmp/opencode/p2-wizard-store/versions/version_3327f339-55a9-4cb0-9bbf-4677362b1aec"
+    }
+  },
+  "humanDecisionState": {
+    "confirm_relevant": "confirmed_relevant",
+    "not_relevant": "human_excluded",
+    "information_issue": "needs_human_review",
+    "runHistoryImmutable": true,
+    "legacyResolveCompatible": true
+  },
+  "note": "Engineering and CLI verification only; no business relevance decision was made."
+}

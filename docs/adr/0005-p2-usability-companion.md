@@ -23,6 +23,7 @@ P0/P1 交付了 DSH Tools、运行时 Skill 和 CLI，工程能力完整，但�
 - 客户端 bundle 加载、插槽注册和完整 Plugins 页挂载均已验证；临时 spike 已从 `tender-web` 移除。
 - 认证写通道已验证：exact route + `ctx.connection.requestRejection` 可拒绝未认证和跨源请求。
 - 证据：`docs/evidence/p2-ui-spike.json`。
+- Phase 1 核心已实现：文件式配置store、提案/审批/回滚、无模型 CLI 向导、人工决策写回 MatchResult；证据：`docs/evidence/p2-phase1-core.json`。
 
 ## 后果
 

@@ -35,6 +35,15 @@
 - 首轮报告：`docs/evidence/eval-baseline-p1/`。工程指标已实测，业务准确率类指标均为 not_evaluated。
 - 3081 同库真实在线复验：`run_4f197721-740e-48e6-a949-b94fc31e5441`，5 文档、0 失败、0 业务新增；来源健康、耗时、搜索请求与输出状态均已记录。证据：`docs/evidence/poc2-live-metrics.json`。
 
+## P2 首次使用易用化（Phase 1）
+
+- 技术 spike 完成：原生客户端 bundle、Plugins 页挂载、认证写通道均通过；临时 spike 已移除。
+- 文件式配置store：不可变版本、current 原子切换、提案审批、expected revision、审计和回滚。
+- 无模型业务向导 `configure`：业务描述 → 关注关键词 → 暂不考虑 → 预览确认 → 新配置版本。
+- CLI 配置管理：`config current|versions|approve|rollback`。
+- 人工决策写回 MatchResult：`confirmed_relevant` / `human_excluded` / `needs_human_review`；运行历史快照保持不可变。
+- 自动化测试 81/81；真实管道输入向导已验证。
+
 ## 已实现的特定业务能力
 
 - 两份原件完整盘点，保留实际表头、工作表、字典、验证和检查说明。

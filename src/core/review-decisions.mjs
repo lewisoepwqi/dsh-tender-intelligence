@@ -4,6 +4,16 @@ const STATUS_BY_DECISION = {
   resolve: 'resolved',
   dismiss: 'dismissed',
   reopen: 'open',
+  confirm_relevant: 'resolved',
+  not_relevant: 'dismissed',
+  information_issue: 'open',
+}
+
+const MATCH_STATE_BY_DECISION = {
+  confirm_relevant: { disposition: 'confirmed_relevant', reviewRequired: 0 },
+  not_relevant: { disposition: 'human_excluded', reviewRequired: 0 },
+  information_issue: { disposition: 'needs_human_review', reviewRequired: 1 },
+  reopen: { disposition: 'needs_human_review', reviewRequired: 1 },
 }
 
 const fail = (code, message) => Object.assign(new Error(`${code}: ${message}`), { code })
@@ -19,6 +29,11 @@ export function recordHumanDecision({ store, reviewItemId, decision, decidedBy, 
     if (!previous) throw fail('SUPERSEDES_NOT_FOUND', supersedesId)
     if (previous.review_item_id !== reviewItemId) throw fail('SUPERSEDES_REVIEW_ITEM_MISMATCH', 'superseded decision belongs to another review item')
   }
+  const matchState = MATCH_STATE_BY_DECISION[decision]
+  const match = matchState
+    ? store.db.prepare('SELECT * FROM match_results WHERE entity_type=? AND entity_id=? ORDER BY updated_at DESC LIMIT 1').get(reviewItem.entity_type, reviewItem.entity_id)
+    : null
+  if (matchState && decision !== 'reopen' && !match) throw fail('MATCH_RESULT_NOT_FOUND', `${reviewItem.entity_type}:${reviewItem.entity_id}`)
   const id = newId('decision')
   const decidedAt = nowIso()
   return store.transaction(() => {
@@ -27,6 +42,20 @@ export function recordHumanDecision({ store, reviewItemId, decision, decidedBy, 
       .run(id, reviewItemId, decision, decidedBy.trim(), rationale.trim(), decidedAt, supersedesId)
     store.db.prepare('UPDATE review_items SET status=?,updated_at=? WHERE id=?')
       .run(STATUS_BY_DECISION[decision], decidedAt, reviewItemId)
-    return { id, reviewItemId, decision, decidedBy: decidedBy.trim(), rationale: rationale.trim(), decidedAt, supersedesId, origin: 'human' }
+    if (matchState && match) {
+      store.db.prepare('UPDATE match_results SET disposition=?,reason=?,review_required=?,updated_at=? WHERE id=?')
+        .run(matchState.disposition, rationale.trim(), matchState.reviewRequired, decidedAt, match.id)
+    }
+    return {
+      id,
+      reviewItemId,
+      decision,
+      decidedBy: decidedBy.trim(),
+      rationale: rationale.trim(),
+      decidedAt,
+      supersedesId,
+      origin: 'human',
+      matchDisposition: matchState && match ? matchState.disposition : null,
+    }
   })
 }

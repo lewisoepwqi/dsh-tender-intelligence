@@ -13,6 +13,14 @@ import { runLegacyExcelImport } from '../core/manual-import.mjs'
 import { exportRunObserved } from '../core/metrics.mjs'
 import { recordHumanDecision } from '../core/review-decisions.mjs'
 import { runEvaluation } from '../core/eval/runner.mjs'
+import {
+  approveConfigProposal,
+  getCurrentConfigVersion,
+  listConfigVersions,
+  rollbackConfigVersion,
+  runConfigWizard,
+} from '../core/config-proposals.mjs'
+import { createInterface } from 'node:readline/promises'
 import { errorInfo } from '../core/util.mjs'
 import { parseOptions } from './options.mjs'
 
@@ -52,7 +60,9 @@ async function main() {
         'dsh-tender-intelligence export --run-id ID [--output-dir PATH]',
         'dsh-tender-intelligence status [--data-dir PATH]',
         'dsh-tender-intelligence reviews [--limit N] [--data-dir PATH]',
-        'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]',
+        'dsh-tender-intelligence configure [--store PATH] [--from CONFIG_DIR] [--data-dir PATH]',
+        'dsh-tender-intelligence config current|versions|approve|rollback [--store PATH]',
+        'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen|confirm_relevant|not_relevant|information_issue --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]',
         'dsh-tender-intelligence eval run --dataset PATH [--split dev|holdout] [--mode replay|discovery|trace] [--out PATH] [--config-dir PATH]',
         'dsh-tender-intelligence sources [--config-dir PATH]',
       ],
@@ -61,6 +71,60 @@ async function main() {
     return
   }
   const { configDir, dataDir, outputDir } = paths(args)
+  const configStore = resolve(args.store ?? join(dataDir, 'config-store'))
+  if (command === 'configure') {
+    const piped = []
+    if (!process.stdin.isTTY) {
+      const reader = createInterface({ input: process.stdin, output: process.stdout })
+      for await (const line of reader) piped.push(line)
+    }
+    const rl = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : null
+    try {
+      const prompt = question => {
+        if (piped.length) return Promise.resolve(piped.shift())
+        if (rl) return rl.question(`${question}\n> `)
+        throw new Error('WIZARD_INPUT_REQUIRED: provide answers through stdin or use a TTY')
+      }
+      const result = await runConfigWizard({
+        sourceConfigDir: configDir,
+        storeDir: configStore,
+        actor: args.actor ?? process.env.USER ?? 'business-user',
+        prompt,
+        confirm: async ({ summary }) => {
+          const answer = await prompt(`本次方案：${summary}\n确认应用并生成新配置版本？(y/N)`)
+          return /^(y|yes)$/i.test(answer.trim())
+        },
+      })
+      print(result.proposal.status === 'applied'
+        ? { status: 'applied', versionId: result.proposal.targetVersionId, configDir: result.current.configDir, summary: result.proposal.summary }
+        : { status: result.proposal.status, proposalId: result.proposal.proposalId, configDir: result.proposal.configDir, summary: result.proposal.summary })
+    } finally {
+      rl?.close()
+    }
+    return
+  }
+  if (command === 'config') {
+    const action = args._[1]
+    if (action === 'current') {
+      print(await getCurrentConfigVersion(configStore))
+      return
+    }
+    if (action === 'versions') {
+      print(await listConfigVersions(configStore))
+      return
+    }
+    if (action === 'approve') {
+      if (!args.proposal || !args['approved-by'] || !args['expected-version']) throw new Error('MISSING_ARGUMENT: --proposal, --approved-by and --expected-version')
+      print(await approveConfigProposal({ storeDir: configStore, proposalId: args.proposal, approvedBy: args['approved-by'], expectedCurrentVersionId: args['expected-version'] }))
+      return
+    }
+    if (action === 'rollback') {
+      if (!args.version || !args['requested-by'] || !args.rationale) throw new Error('MISSING_ARGUMENT: --version, --requested-by and --rationale')
+      print(await rollbackConfigVersion({ storeDir: configStore, versionId: args.version, requestedBy: args['requested-by'], rationale: args.rationale }))
+      return
+    }
+    throw new Error('CONFIG_COMMAND_INVALID: expected current, versions, approve or rollback')
+  }
   if (command === 'eval') {
     if (args._[1] !== 'run') throw new Error('EVAL_COMMAND_INVALID: expected eval run')
     if (!args.dataset) throw new Error('MISSING_ARGUMENT: --dataset')

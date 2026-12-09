@@ -46,11 +46,22 @@
 
 正式 legacy Excel 输出前必须确认：负责人分配、历史 0 的含义、更新键、标包映射和超过 3 个中标人的处理。当前输出画像默认禁用，不能用伪造字段绕过。
 
+## 配置版本与业务向导
+
+- `configure` 是无模型业务向导：询问业务描述、关注关键词和暂不考虑内容，生成配置提案，确认后应用为新版本。
+- 配置store布局：`versions/<version-id>/` 保存五类配置和 `proposal.json`，`current` 符号链接指向生效版本，`proposals/` 和 `audit/` 保存索引与不可变审计。
+- 提案状态：`pending_approval → applied`；应用必须提供 `expectedCurrentVersionId`，过期提案返回 `CONFIG_REVISION_CONFLICT`。
+- 回滚会复制旧版本内容生成新版本，不删除历史。
+- CLI：`config current`、`config versions`、`config approve`、`config rollback`。
+- 当前 Phase 1 只提供 CLI 参考实现；GUI 阶段通过认证 Host 接口操作同一配置store。
+
 ## 人工确认
 
 - `review_decisions` 是追加式记录，包含确认人、依据、时间、撤销关系和 `origin=human`。
 - 只能通过 CLI `review-decide` 写入，必须显式提供 `--decided-by` 和 `--rationale`；DSH Agent 工具没有写入口。
-- `resolve` / `dismiss` / `reopen` 更新 `review_items.status`，但不会修改或删除历史决策。
+- `resolve` / `dismiss` / `reopen` 是兼容的待办操作；`confirm_relevant` / `not_relevant` / `information_issue` 会额外更新 MatchResult 当前状态。
+- `confirm_relevant` 写入 `confirmed_relevant`，`not_relevant` 写入 `human_excluded`，`information_issue` 保持 `needs_human_review`。
+- `match_run_results` 是每次运行的历史快照，不因人工决策被改写。
 - Agent 语义结果始终保持 `agent_inferred`，不得伪装成人工确认。
 
 ## 评估

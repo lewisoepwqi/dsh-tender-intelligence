@@ -77,15 +77,27 @@ python3 tools/legacy_excel.py import /path/to/original.xlsx /tmp/legacy-canonica
 node src/cli/main.mjs run --task legacy-history-import \
   --config-dir config/business --canonical /tmp/legacy-canonical.json --data-dir /path/to/data
 
+# 业务配置向导：无模型，生成草案并确认后应用为新版本
+node src/cli/main.mjs configure \
+  --from config/examples --store .runtime/config-store --actor "business-user"
+
+# 查看当前配置版本、历史版本、批准提案或回滚
+node src/cli/main.mjs config current --store .runtime/config-store
+node src/cli/main.mjs config versions --store .runtime/config-store
+node src/cli/main.mjs config approve --store .runtime/config-store \
+  --proposal proposal_xxx --approved-by "reviewer" --expected-version version_xxx
+node src/cli/main.mjs config rollback --store .runtime/config-store \
+  --version version_xxx --requested-by "reviewer" --rationale "Restore baseline"
+
+# 人工复核决策：确认相关、暂不考虑、信息有误、重新打开
+node src/cli/main.mjs review-decide --review-item review_xxx \
+  --decision confirm_relevant --decided-by "reviewer-name" \
+  --rationale "Checked original notice." --data-dir /path/to/data
+
 # 状态、复核、再次导出
 node src/cli/main.mjs status --data-dir /path/to/data
 node src/cli/main.mjs reviews --data-dir /path/to/data --limit 20
 node src/cli/main.mjs export --run-id run_xxx --data-dir /path/to/data --output-dir /path/to/exports
-
-# 人工复核决策：必须显式填写确认人和依据；Agent 工具不提供此入口
-node src/cli/main.mjs review-decide --review-item review_xxx \
-  --decision resolve --decided-by "reviewer-name" --rationale "Checked original notice." \
-  --data-dir /path/to/data
 
 # 离线评估框架
 node src/cli/main.mjs eval run --dataset eval/datasets/tender-eval-v1 \

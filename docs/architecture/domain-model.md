@@ -20,6 +20,8 @@
 | `CollectionRun` | 任务、时间窗、配置哈希、状态、计数、成本、错误；失败不能写成“无商机”。 |
 | `SourceCandidate` | 新来源线索、发现依据、质量、重复度、审核状态；Agent 不得直接启用。 |
 | `ReviewItem` | 原因、实体、证据、优先级、状态、处理人与处理结果。 |
+| `ReviewDecision` | 追加式人工决策记录；保存处理人、依据、时间、决策、撤销/更正关系。Agent 不得写入。 |
+| `ConfigVersion` / `ConfigProposal` | 外置配置的不可变版本、草案、审批、应用、审计和回滚记录；不改变 Source/Profile/RulePack 的人工治理边界。 |
 | `ExportRecord` | 适配器、输出画像版本、业务对象、批次、哈希和交付状态；不同输出目标独立增量。 |
 
 ## 2. 金额与缺失
@@ -64,6 +66,15 @@
 - `application_derived`：仅供某输出适配器的派生值（如负责人）。
 
 原始值不被标准值覆盖。Agent 输出必须经 schema 校验和证据检查；外部文本只能是数据，不能改变工具权限或任务规则。
+
+## 6. 配置版本与人工决策
+
+- 配置版本目录保存五类配置和 `proposal.json`，`current` 指向当前生效版本；切换 current 是原子操作。
+- 配置提案状态为 `draft → validated → pending_approval → approved → applied`；应用前校验 base revision，失败不覆盖旧版本。
+- 回滚生成新版本并追加审计，不删除历史版本。
+- 人工决策 `confirm_relevant` / `not_relevant` / `information_issue` / `reopen` 更新 `MatchResult` 当前状态和 `ReviewItem` 状态。
+- `match_run_results` 是每次运行的历史快照，不因人工决策被改写；当前状态以 `MatchResult` 为准，决策历史以 `ReviewDecision` 为准。
+- “确认相关”只确认业务相关性，不同时确认金额、采购阶段、投标可行性或商业价值。
 
 ## 5. 与 OCDS 的关系
 
