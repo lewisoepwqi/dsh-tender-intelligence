@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-p2-ui-spike
+      name: '@local/dsh-p2-ui-spike'
+      config: {}

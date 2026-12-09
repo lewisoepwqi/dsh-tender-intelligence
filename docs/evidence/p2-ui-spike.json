@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-09T05:14:13.887Z",
+  "dshVersion": "0.2.2-rc.5",
+  "clientBundle": {
+    "realBootGraphEntryPresent": true,
+    "factoryFormatAccepted": true,
+    "slotRegistrationPassed": true,
+    "slot": "plugins.item",
+    "label": "招投标助手",
+    "fullPluginsPageMount": "verified_by_user",
+    "userConfirmation": "User restarted 3081, refreshed Plugins, and confirmed the 招投标助手 card was visible.",
+    "directBundleHttpCheck": "404 without an authenticated boot graph; visual mount confirmation is the authoritative check for this spike."
+  },
+  "authenticatedWriteChannel": {
+    "passed": true,
+    "mechanism": "exact Host route using ctx.connection.requestRejection",
+    "tokenExchangeStatus": 303,
+    "unauthenticatedStatus": 401,
+    "authenticatedGetStatus": 200,
+    "authenticatedPostStatus": 200,
+    "crossOriginStatus": 403,
+    "missingRequiredHeaderStatus": 400
+  },
+  "temporaryInstallation": {
+    "profile": "tender-web",
+    "installed": true,
+    "removed": true,
+    "runningTenderWebProcessStoppedByAgent": false,
+    "note": "User restarted 3081 for the mount check. Agent removed the spike package afterward without stopping the process."
+  },
+  "security": {
+    "credentialsReadOrOutput": false,
+    "note": "Launch token and cookie were used only inside the local verification process and are not included in evidence."
+  },
+  "conclusion": "Both P2 GUI spike gates are satisfied. Proceed with core contracts and the minimal companion page."
+}
