@@ -2,7 +2,7 @@
 
 更新：2026-12-09  
 当前版本：`dsh-tender-intelligence@0.2.1`  
-当前 Schema：v6  
+当前 Schema：v7  
 当前 DSH 验证版本：`0.2.2-rc.5`
 
 > 本文件只记录当前状态。优化前的状态快照见 [`docs/history/status-2026-12-09-pre-optimization.md`](history/status-2026-12-09-pre-optimization.md)。
@@ -12,7 +12,7 @@
 | 批次 | 状态 | 内容 |
 |---|---|---|
 | 1 | ✅ 完成 | 文档与状态纠偏、真实打包产物校验、安全负例测试 |
-| 2 | 待开始 | 子 Agent 工具隔离、人工审核通道分级、headless preset registry |
+| 2 | ✅ 完成 | 子 Agent 工具隔离、人工审核通道分级、headless preset registry |
 | 3 | 待开始 | 幂等请求与回执、交付物资产、覆盖与缺口指标、轻量可执行规格 |
 
 ## 已实现能力

@@ -38,6 +38,23 @@ function print(value) {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
 }
 
+async function localDecisionIdentity() {
+  const principal = process.env.USER ?? process.env.USERNAME ?? 'local-operator'
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    return { channel: 'cli_command', identityAssurance: 'agent_capable_channel', authMethod: 'non_interactive', sessionPrincipal: principal }
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000))
+  process.stdout.write(`本地人工确认码：${code}\n`)
+  const reader = createInterface({ input: process.stdin, output: process.stdout })
+  try {
+    const answer = await reader.question('输入确认码以写入 verified_human 决定：')
+    if (answer.trim() !== code) throw new Error('HUMAN_CONFIRMATION_FAILED')
+  } finally {
+    reader.close()
+  }
+  return { channel: 'cli_command', identityAssurance: 'verified_human', authMethod: 'local_operator', sessionPrincipal: principal }
+}
+
 async function canonicalFromWorkbook(task, args, dataDir) {
   if (args.canonical) return resolve(args.canonical)
   const python = args.python ?? process.env.TI_PYTHON ?? 'python3'
@@ -59,7 +76,7 @@ async function main() {
         'dsh-tender-intelligence reviews [--limit N] [--data-dir PATH]',
         'dsh-tender-intelligence configure [--store PATH] [--from CONFIG_DIR] [--data-dir PATH]',
         'dsh-tender-intelligence config current|versions|approve|rollback [--store PATH]',
-        'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen|confirm_relevant|not_relevant|information_issue --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]',
+        'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen|confirm_relevant|not_relevant|information_issue --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]  # 交互式 TTY 会要求输入确认码，写入 verified_human',
         'dsh-tender-intelligence eval run --dataset PATH [--split dev|holdout] [--mode replay|discovery|trace] [--out PATH] [--config-dir PATH]',
         'dsh-tender-intelligence sources [--config-dir PATH]',
       ],
@@ -158,7 +175,8 @@ async function main() {
       for (const key of ['review-item', 'decision', 'decided-by', 'rationale']) {
         if (!args[key]) throw new Error(`MISSING_ARGUMENT: --${key}`)
       }
-      print(recordHumanDecision({ store, reviewItemId: args['review-item'], decision: args.decision, decidedBy: args['decided-by'], rationale: args.rationale, supersedesId: args.supersedes ?? null }))
+      const identity = await localDecisionIdentity()
+      print(recordHumanDecision({ store, reviewItemId: args['review-item'], decision: args.decision, decidedBy: args['decided-by'], rationale: args.rationale, supersedesId: args.supersedes ?? null, ...identity }))
       return
     }
     if (command === 'export') {

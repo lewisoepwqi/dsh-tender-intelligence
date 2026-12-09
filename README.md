@@ -146,7 +146,7 @@ exports/<runId>/
 config-store/
 ```
 
-当前 Schema 为 v6。打开旧库前自动执行 `VACUUM INTO` 备份，逐版本迁移并在失败时回滚。任务租约防止并发，崩溃或过期租约会恢复为 `interrupted`。
+当前 Schema 为 v7。打开旧库前自动执行 `VACUUM INTO` 备份，逐版本迁移并在失败时回滚。任务租约防止并发，崩溃或过期租约会恢复为 `interrupted`。
 
 备份应同时包含 SQLite、快照和配置。详见 `docs/maintenance.md`。
 

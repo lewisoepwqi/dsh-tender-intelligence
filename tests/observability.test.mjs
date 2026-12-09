@@ -114,6 +114,8 @@ test('a v2 database migrates to the current version without losing run or source
     assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='project_fts'").get())
     assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='agent_search_runs'").get())
     assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='agent_search_delegations'").get())
+    const decisionColumns = v4.db.prepare('PRAGMA table_info(review_decisions)').all().map(row => row.name)
+    assert.ok(decisionColumns.includes('channel') && decisionColumns.includes('identity_assurance'))
   } finally {
     v4.close()
   }

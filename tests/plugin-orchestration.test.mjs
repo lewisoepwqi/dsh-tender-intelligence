@@ -96,8 +96,11 @@ test('the plugin bundle patch contributes four presets and leaves shipped preset
   const leadPlugins = byId.get('preset-tender-lead').config.plugins.map(plugin => plugin.id)
   assert.ok(leadPlugins.includes('persona') && leadPlugins.includes('tool-skill'))
   assert.equal(leadPlugins.includes('tool-bash'), false)
-  for (const rowId of ['preset-tender-searcher', 'preset-tender-extractor', 'preset-tender-reviewer']) {
-    assert.deepEqual(byId.get(rowId).config.plugins.map(plugin => plugin.id), ['persona'])
+  for (const [rowId, mode] of [['preset-tender-searcher', 'searcher'], ['preset-tender-extractor', 'extractor'], ['preset-tender-reviewer', 'reviewer']]) {
+    const plugins = byId.get(rowId).config.plugins
+    assert.deepEqual(plugins.map(plugin => plugin.id), ['persona', `tender-${mode}-guard`])
+    assert.equal(plugins[1].name, 'dsh-tender-intelligence')
+    assert.equal(plugins[1].config.mode, mode)
   }
   const skill = await readFile(join(root, 'src/plugin/skill.md'), 'utf8')
   assert.ok(skill.includes('tender_run_query'))

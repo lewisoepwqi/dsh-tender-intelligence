@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 export const SCHEMA_V1_SQL = `
 CREATE TABLE IF NOT EXISTS sources (
@@ -400,6 +400,14 @@ CREATE TABLE IF NOT EXISTS agent_search_delegations (
 CREATE INDEX IF NOT EXISTS agent_search_delegations_search_idx ON agent_search_delegations(search_id, started_at);
 `
 
+export const SCHEMA_V7_SQL = `
+ALTER TABLE review_decisions ADD COLUMN channel TEXT NOT NULL DEFAULT 'unknown';
+ALTER TABLE review_decisions ADD COLUMN identity_assurance TEXT NOT NULL DEFAULT 'unverified';
+ALTER TABLE review_decisions ADD COLUMN auth_method TEXT;
+ALTER TABLE review_decisions ADD COLUMN session_principal TEXT;
+CREATE INDEX IF NOT EXISTS review_decisions_item_assurance_idx ON review_decisions(review_item_id, identity_assurance);
+`
+
 export const MIGRATIONS = [
   { version: 1, name: 'baseline', sql: SCHEMA_V1_SQL },
   { version: 2, name: 'leases-recovery-and-human-decisions', sql: SCHEMA_V2_SQL },
@@ -407,4 +415,5 @@ export const MIGRATIONS = [
   { version: 4, name: 'project-lifecycle-and-search', sql: SCHEMA_V4_SQL },
   { version: 5, name: 'agent-search-budget-and-trace', sql: SCHEMA_V5_SQL },
   { version: 6, name: 'agent-search-delegations', sql: SCHEMA_V6_SQL },
+  { version: 7, name: 'human-decision-channel', sql: SCHEMA_V7_SQL },
 ]

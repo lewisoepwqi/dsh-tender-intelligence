@@ -92,7 +92,8 @@ tender_search_start
 
 ### 5.3 运行时补充（P2）
 
-- 宿主层工具对全部预设可见，子会话因此能看到全部 tender 工具；单次子会话输入约 2.0k–2.4k tokens，比仅有 persona 时高约 3–4 倍。默认 `maxChildSpawns: 12` 下总输入仍低于 `maxChildTokens`，可接受；若后续角色增多，需要按角色收窄工具可见性。
+- 宿主层工具对全部预设可见，子会话原本能看到全部 tender 工具；单次子会话输入约 2.0k–2.4k tokens，比仅有 persona 时高约 3–4 倍。这只证明“preset + persona”不足，不能作为可接受状态。
+- 2026-12-09 起，三个子预设额外挂载 `dsh-tender-intelligence` 的 `mode` 守卫：`ctx.tools.restrict({ deny })` + `ctx.tools.guard(allowlist)`，只允许 `structured_output`；见 ADR-0009。插件入口的 `inject` 收窄为 `tools`，`skills` 改为可选注入，避免守卫因缺少 `skills` 而不挂载。
 - 插件包配置中的 `insert` 行可正常携带预设；`tender-lead` 的 `skill` 工具仅在加入 `tool-skill` 后出现。
 
 
@@ -105,11 +106,12 @@ tender_search_start
 | 预设 id | 组成 | 说明 |
 |---|---|---|
 | `tender-lead` | `dsh-persona`（招投标情报操作员）+ 只读图片的 `dsh-tool-fs` + compaction | 无 shell、无委派工具；页面创建会话改用此预设 |
-| `tender-searcher` | `dsh-persona`（候选分诊） | 仅返回排序结果 |
-| `tender-extractor` | `dsh-persona`（逐字段抽取） | 仅返回带 quote 的抽取 |
-| `tender-reviewer` | `dsh-persona`（独立复核） | 仅返回复核判断 |
+| `tender-searcher` | `dsh-persona`（候选分诊）+ `dsh-tender-intelligence`（`mode: searcher`） | 仅返回排序结果；守卫只允许 `structured_output` |
+| `tender-extractor` | `dsh-persona`（逐字段抽取）+ `dsh-tender-intelligence`（`mode: extractor`） | 仅返回带 quote 的抽取；守卫只允许 `structured_output` |
+| `tender-reviewer` | `dsh-persona`（独立复核）+ `dsh-tender-intelligence`（`mode: reviewer`） | 仅返回复核判断；守卫只允许 `structured_output` |
 
-- tender 工具由插件在宿主层注册，对全部预设可见，子预设无需重复声明。
+- `mode` 守卫挂载只安装隔离，不打开数据库、不注册业务工具；这是对“宿主工具会进入子会话”的纵深防御。
+- `ctx.tools.restrict` 是尽力而为的宿主层限制；`ctx.tools.guard` 的 allowlist 是 fail-closed 的最终执行层。两者都应保留。
 - 不修改出货的 `minimal`、`standard` 等预设；不把会话切到 `standard`，避免引入网页抓取、文件写入和调度工具绕过来源白名单。
 - 预设属于宿主配置，按治理规则在合入前由人工确认；公开仓库的示例配置只保留通用占位。
 

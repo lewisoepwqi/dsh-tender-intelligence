@@ -26,6 +26,8 @@ npm run check
 - Schema v1→v6 迁移、备份、失败回滚和中断恢复。
 - 子 Agent 预算预留、并发上限、用量回收、缺失用量、截止拒绝、失败分类和派发记录哈希。
 - 画像提案待批准、快照上传的来源/域名/大小校验、YAML 差异预览与版本冲突、Excel canonical 预览与确认。
+- 人工决策通道分级：页面写 `web_ui` + `agent_capable_channel`；只有本地 TTY + 确认码写 `verified_human`；Agent 通道被拒绝；旧决策保持 `unknown`/`unverified`。
+- 角色隔离：三个子预设都挂载 `mode` 守卫；allowlist 只允许 `structured_output`；`bash`/文件/网络/再派发/tender 业务工具被拒绝；角色模式不注册业务工具；缺 `skills` 服务不影响守卫挂载。
 
 ## 真实 DSH Agent
 
@@ -70,6 +72,15 @@ tender_search_start
 - 页面导入验收：真实 HTML 文件上传生成 1 条公告、1 个项目、1 个标包和 10 条证据；YAML 预览后生成新配置版本；Excel 工作簿预览后导入为未验证记录，console error 为 0。
 
 该验证只证明编排链路和确定性校验有效，不构成业务准确率结论。
+
+## 隔离 headless profile 组合验证
+
+在临时 `DSH_HOME`、headless 基础 profile、DSH `0.2.2-rc.5` 中安装本地插件并执行一次无模型任务：
+
+- 不加 `cordis.registry.patch.yml`：4 个 `preset-tender-*` 均为 `pending (waiting for service: agentPresets)`。
+- 加 `--patch .../cordis.registry.patch.yml`：不再出现 pending 警告，启动只因临时 profile 未配置模型凭证停在 `MISSING_CREDENTIAL`。
+
+该验证证明 headless 安装必须补注册表 overlay；不代表有凭证时模型调用已通过。
 
 ## 浏览器验收
 

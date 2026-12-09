@@ -22,7 +22,7 @@
 
 ## Schema 迁移与恢复
 
-- 当前 `SCHEMA_VERSION=6`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6 逐步迁移。
+- 当前 `SCHEMA_VERSION=7`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6→v7 逐步迁移。
 - 每次迁移和 `PRAGMA user_version` 推进在同一个事务内；失败回滚，版本号不变。
 - 升级前对非空旧库执行 `VACUUM INTO <db>.bak-v<from>-<timestamp>` 备份，备份失败则停止迁移。备份不自动删除。
 - 数据库版本高于代码时拒绝打开，避免旧代码写坏新库。
@@ -31,6 +31,7 @@
 - v4 增加项目阶段、标包阶段、跟踪队列、非破坏性合并关系和 FTS5 trigram 全文索引。
 - v5 增加 Agent 检索运行、预算、消耗与 trace；估算 Token 不是供应商账单。
 - v6 增加子 Agent 派发记录；只保存提示词与结果的哈希，不保存提示词和正文。运行中的派发在检索中断或租约被接管时标为 `interrupted`。
+- v7 为人工决策增加 `channel`、`identity_assurance`、`auth_method`、`session_principal`；旧行保持 `unknown`/`unverified`，不回填。
 - 快照复用前会重新计算 SHA-256；损坏时返回 `SNAPSHOT_CORRUPT`，保留原文件供复核，不自动覆盖。
 
 ## 重放与恢复
@@ -87,8 +88,11 @@
 
 ## 人工确认
 
-- `review_decisions` 是追加式记录，包含确认人、依据、时间、撤销关系和 `origin=human`。
-- CLI `review-decide` 和认证页面可写；Agent 工具没有写入口。
+- `review_decisions` 是追加式记录，包含确认人、依据、时间、撤销关系、`origin=human`，以及通道和身份保证。
+- 通道取值：`web_ui`、`cli_command`、`agent_tool`、`system`、`unknown`；身份保证取值：`verified_human`、`agent_capable_channel`、`unverified`。
+- 认证页面写 `web_ui` + `agent_capable_channel`，principal 来自 DSH Connection 的 `admit()`，不从请求体自述；页面签字不等于本地真人证明。
+- 只有本地交互式 TTY 的 `review-decide` 在输入随机确认码后写 `cli_command` + `verified_human` + `local_operator`；非 TTY/CI 写 `agent_capable_channel`。
+- Agent 工具没有写入口；核心拒绝 `channel=agent_tool` 的人工决定。
 - `confirm_relevant` / `not_relevant` / `information_issue` 更新 MatchResult 当前状态和 ReviewItem 状态。
 - `match_run_results` 是历史快照，不因人工决策被改写。
 - Agent 语义结果始终保持 `agent_inferred`，不得伪装成人工确认。
@@ -98,6 +102,7 @@
 - 检索计划来自启用画像、已批准来源和跟踪队列；跟踪查询优先于新项目发现。
 - 每次查询必须记录改写原因；两轮无增益或预算耗尽停止。
 - 子 Agent 预算独立于文本估算：`maxChildSpawns`、`maxConcurrentChildren`、`maxChildTokens`；派发前预留，结算后累计上报用量，缺失记为未知而不是 0。
+- 三个子角色由 `tender-searcher` / `tender-extractor` / `tender-reviewer` preset 承载；preset 内挂载 `dsh-tender-intelligence` 的 `mode` 守卫，使用 `ctx.tools.restrict` + `ctx.tools.guard` allowlist，只允许 `structured_output`。子会话不得拥有文件、shell、网络、再派发或 tender 业务工具。
 - 截止线和硬停使用 `activation.dispose()`；`exec.signal` 只作协作式取消，不能作为唯一手段。
 - 抓取页面先写不可变 RawDocument；只有当前搜索抓取的文档才能提交抽取。
 - 每个非空字段必须带逐字 quote，并校验字段值与 quote 一致。

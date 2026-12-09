@@ -13,6 +13,7 @@ import { losslessStringify } from '../core/lossless-json.mjs'
 import { exportRunObserved } from '../core/metrics.mjs'
 import { registerCompanionApi } from './companion-api.mjs'
 import { createSubagentDispatch } from './dispatch.mjs'
+import { ALLOWED_BY_MODE, installRoleGuard } from './role-guard.mjs'
 import { runQueryPipeline } from '../core/orchestration.mjs'
 import { importVerifiedSnapshot } from '../core/snapshot-import.mjs'
 import {
@@ -27,7 +28,7 @@ import {
 } from '../core/search-loop.mjs'
 
 export const name = 'tender-intelligence'
-export const inject = ['tools', 'skills']
+export const inject = ['tools']
 
 const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
 const render = value => [{ type: 'text', text: losslessStringify(value) }]
@@ -46,6 +47,14 @@ function tool({ name, description, parameters = {}, required = [], execute }) {
 
 export function apply(ctx, rawConfig = {}) {
   if (rawConfig.enabled === false) return
+  // Delegated roles mount this plugin only to install isolation. They must not
+  // open the database or register any business tool.
+  if (rawConfig.mode && rawConfig.mode !== 'host') {
+    if (!ALLOWED_BY_MODE[rawConfig.mode]) throw fail('ROLE_MODE_INVALID', `unknown role mode ${rawConfig.mode}`)
+    const installed = installRoleGuard(ctx, rawConfig.mode)
+    ctx.on?.('dispose', () => installed.dispose())
+    return
+  }
   let runtime = null
   let runtimeKey = null
   let runtimeDataDir = null
@@ -342,10 +351,12 @@ export function apply(ctx, rawConfig = {}) {
     },
   }))
 
-  ctx.skills.register({
-    name: 'tender-intelligence',
-    description: 'Discover and verify tender intelligence with source snapshots, lot-level matching, evidence and human-governed review.',
-    source: 'runtime',
-    content: readFileSync(join(packageRoot, 'src/plugin/skill.md'), 'utf8'),
+  ctx.inject(['skills'], scope => {
+    scope.skills.register({
+      name: 'tender-intelligence',
+      description: 'Discover and verify tender intelligence with source snapshots, lot-level matching, evidence and human-governed review.',
+      source: 'runtime',
+      content: readFileSync(join(packageRoot, 'src/plugin/skill.md'), 'utf8'),
+    })
   })
 }

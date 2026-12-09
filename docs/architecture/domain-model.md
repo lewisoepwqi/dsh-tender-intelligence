@@ -20,7 +20,7 @@
 | `CollectionRun` | 任务、时间窗、配置哈希、状态、计数、成本、错误；失败不能写成“无商机”。 |
 | `SourceCandidate` | 新来源线索、发现依据、质量、重复度、审核状态；Agent 不得直接启用。 |
 | `ReviewItem` | 原因、实体、证据、优先级、状态、处理人与处理结果。 |
-| `ReviewDecision` | 追加式人工决策记录；保存处理人、依据、时间、决策、撤销/更正关系。Agent 不得写入。 |
+| `ReviewDecision` | 追加式人工决策记录；保存处理人、依据、时间、决策、撤销/更正关系，以及通道（`web_ui`/`cli_command`）、身份保证（`verified_human`/`agent_capable_channel`/`unverified`）、认证方式和会话 principal。Agent 不得写入。 |
 | `ConfigVersion` / `ConfigProposal` | 外置配置的不可变版本、草案、审批、应用、审计和回滚记录；不改变 Source/Profile/RulePack 的人工治理边界。 |
 | `ExportRecord` | 适配器、输出画像版本、业务对象、批次、哈希和交付状态；不同输出目标独立增量。 |
 
@@ -75,6 +75,7 @@
 - 人工决策 `confirm_relevant` / `not_relevant` / `information_issue` / `reopen` 更新 `MatchResult` 当前状态和 `ReviewItem` 状态。
 - `match_run_results` 是每次运行的历史快照，不因人工决策被改写；当前状态以 `MatchResult` 为准，决策历史以 `ReviewDecision` 为准。
 - “确认相关”只确认业务相关性，不同时确认金额、采购阶段、投标可行性或商业价值。
+- 人工决策必须记录通道与身份保证：页面经认证后写 `web_ui` + `agent_capable_channel`；只有本地交互式 TTY + 随机确认码写 `cli_command` + `verified_human`；Agent 工具禁止写人工决定。历史行保持 `unknown`/`unverified`，不回填。
 
 ## 7. 业务画像与字典
 
@@ -97,6 +98,7 @@
 
 - `AgentSearchRun` 保存 `searchId`、关联 CollectionRun、预算、消耗和逐轮 trace；不把估算 Token 当账单。
 - `AgentSearchDelegation` 记录一次子 Agent 派发：角色、预设、子会话 id、状态、停止原因、提示词与结果哈希、上报用量；不保存提示词和页面正文。
+- 三个子角色各自使用独立 preset，并在 preset 内挂载 `mode` 守卫：`ctx.tools.restrict` + `ctx.tools.guard` allowlist，只允许 `structured_output`；子会话不得拥有文件、shell、网络、再派发或 tender 业务工具。角色守卫是纵深防御，不替代核心参数、证据和预算校验。
 - 检索计划来自启用画像、已批准来源和跟踪队列；每次查询必须记录改写原因。
 - 抓取页面先写不可变 RawDocument；Agent 抽取逐字段 quote 校验通过后才能入库，且保持 `agent_inferred`。
 - 聚合站只作线索，不能成为已验证事实；新网站只能进入 SourceCandidate。

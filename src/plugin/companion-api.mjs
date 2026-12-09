@@ -71,7 +71,9 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
     kind: 'exact',
     path,
     handler: async (req, res) => {
-      const rejection = ctx.connection.requestRejection({ headers: req.headers })
+      let admission = null
+      try { admission = typeof ctx.connection.admit === 'function' ? ctx.connection.admit({ headers: req.headers }) : null } catch { admission = null }
+      const rejection = admission?.rejection ?? ctx.connection.requestRejection({ headers: req.headers })
       if (rejection) {
         send(res, rejection, { ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden', message: 'Authentication or request trust check failed.' } })
         return
@@ -85,7 +87,8 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
         if (method === 'POST' && (req.headers['content-type'] !== 'application/json' || req.headers['x-dsh-tender-request'] !== '1')) {
           throw Object.assign(new Error('json_and_tender_header_required'), { statusCode: 400, code: 'json_and_tender_header_required' })
         }
-        const value = await handler(body, req)
+        const context = { principal: admission?.peer?.principal ?? null }
+        const value = await handler(body, req, context)
         send(res, 200, { ok: true, value })
       } catch (error) {
         send(res, errorStatus(error), { ok: false, error: errorInfo(error) })
@@ -357,8 +360,9 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
     })
   })
 
-  register('/api/tender/companion/decisions', 'POST', async body => {
+  register('/api/tender/companion/decisions', 'POST', async (body, _req, context) => {
     const { store } = await getRuntime()
+    const principal = context?.principal?.kind ?? null
     return decideCompanionReview({
       store,
       reviewItemId: required(body.reviewItemId, 'reviewItemId'),
@@ -366,6 +370,10 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
       decidedBy: required(body.decidedBy, 'decidedBy'),
       rationale: required(body.rationale, 'rationale'),
       supersedesId: body.supersedesId ?? null,
+      channel: 'web_ui',
+      identityAssurance: 'agent_capable_channel',
+      authMethod: principal ? 'session_principal' : 'unverified_http',
+      sessionPrincipal: principal,
     })
   })
 }
