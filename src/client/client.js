@@ -351,6 +351,137 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function BatchImportCard({ actor, currentVersionId, onApplied }) {
+      const [yamlKind, setYamlKind] = React.useState('sources')
+      const [yamlPreview, setYamlPreview] = React.useState(null)
+      const [yamlResult, setYamlResult] = React.useState(null)
+      const [yamlBusy, setYamlBusy] = React.useState(false)
+      const [yamlError, setYamlError] = React.useState('')
+      const [excelPreview, setExcelPreview] = React.useState(null)
+      const [excelResult, setExcelResult] = React.useState(null)
+      const [excelBusy, setExcelBusy] = React.useState(false)
+      const [excelError, setExcelError] = React.useState('')
+      const yamlRef = React.useRef(null)
+      const excelRef = React.useRef(null)
+      const readYaml = async () => {
+        const file = yamlRef.current?.files?.[0]
+        if (!file) throw new Error('请选择 YAML 文件')
+        return { file, text: await file.text() }
+      }
+      const readBase64 = async file => new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
+        reader.onerror = () => reject(new Error('读取文件失败'))
+        reader.readAsDataURL(file)
+      })
+      const previewYaml = async () => {
+        setYamlBusy(true); setYamlError(''); setYamlResult(null)
+        try { const { text } = await readYaml(); setYamlPreview(await api('config-import/preview', { kind: yamlKind, document: text })) } catch (reason) { setYamlError(reason.message) } finally { setYamlBusy(false) }
+      }
+      const applyYaml = async () => {
+        setYamlBusy(true); setYamlError(''); setYamlResult(null)
+        try {
+          if (!actor.trim()) throw new Error('请在上方填写操作人')
+          const { text } = await readYaml()
+          const value = await api('config-import/apply', { kind: yamlKind, document: text, actor: actor.trim(), expectedCurrentVersionId: currentVersionId })
+          setYamlResult(value); setYamlPreview(null); onApplied?.()
+        } catch (reason) { setYamlError(reason.message) } finally { setYamlBusy(false) }
+      }
+      const previewExcel = async () => {
+        setExcelBusy(true); setExcelError(''); setExcelResult(null)
+        try {
+          const file = excelRef.current?.files?.[0]
+          if (!file) throw new Error('请选择 .xlsx 文件')
+          setExcelPreview(await api('imports/excel/preview', { fileName: file.name, base64: await readBase64(file) }))
+        } catch (reason) { setExcelError(reason.message) } finally { setExcelBusy(false) }
+      }
+      const confirmExcel = async () => {
+        setExcelBusy(true); setExcelError(''); setExcelResult(null)
+        try {
+          if (!actor.trim()) throw new Error('请在上方填写操作人')
+          if (!excelPreview) throw new Error('请先预览 Excel')
+          setExcelResult(await api('imports/excel/confirm', { previewId: excelPreview.previewId, actor: actor.trim() }))
+        } catch (reason) { setExcelError(reason.message) } finally { setExcelBusy(false) }
+      }
+      return h('div', { className: 'card batch-import' },
+        h('h2', null, '批量导入'),
+        h('p', { className: 'small muted' }, 'YAML 导入先生成预览，确认后生成新的配置版本；Excel 只接受标准工作簿，先预览再确认导入为未验证的历史记录。'),
+        h('h3', null, 'YAML 配置'),
+        h('label', null, '配置类型', h('select', { value: yamlKind, disabled: yamlBusy, onChange: event => { setYamlKind(event.target.value); setYamlPreview(null) } },
+          h('option', { value: 'sources' }, '来源'),
+          h('option', { value: 'target-profiles' }, '业务画像'),
+        )),
+        h('label', null, 'YAML 文件', h('input', { type: 'file', accept: '.yaml,.yml', ref: yamlRef, disabled: yamlBusy })),
+        yamlError ? h('div', { className: 'error', role: 'alert' }, yamlError) : null,
+        yamlPreview ? h('div', { className: 'review' },
+          h('strong', null, `预览：${yamlPreview.label}（${yamlPreview.counts.before} → ${yamlPreview.counts.after}）`),
+          h('p', { className: 'small muted' }, `新增：${yamlPreview.diff.added.join('、') || '无'}；修改：${yamlPreview.diff.changed.join('、') || '无'}；删除：${yamlPreview.diff.removed.join('、') || '无'}`),
+          yamlPreview.hasErrors ? h('div', { className: 'error' }, yamlPreview.issues.filter(issue => issue.severity === 'error').slice(0, 5).map(issue => `${issue.file}${issue.path}: ${issue.message}`).join('；')) : h('p', { className: 'small muted' }, '校验通过，可确认导入。'),
+        ) : null,
+        yamlResult ? h('div', { className: 'notice' }, `已生成新配置版本：${yamlResult.currentVersionId}（${yamlResult.summary}）`) : null,
+        h('div', { className: 'row', style: { marginTop: '10px' } },
+          h('button', { type: 'button', disabled: yamlBusy, onClick: previewYaml }, yamlBusy ? '处理中…' : '预览 YAML'),
+          h('button', { type: 'button', className: 'primary', disabled: yamlBusy || !yamlPreview || yamlPreview.hasErrors || !actor.trim(), onClick: applyYaml }, '确认导入 YAML'),
+        ),
+        h('h3', null, 'Excel 工作簿'),
+        h('label', null, 'XLSX 文件', h('input', { type: 'file', accept: '.xlsx', ref: excelRef, disabled: excelBusy })),
+        excelError ? h('div', { className: 'error', role: 'alert' }, excelError) : null,
+        excelPreview ? h('div', { className: 'review' },
+          h('strong', null, `预览：项目 ${excelPreview.counts.projects} 条 · 报价 ${excelPreview.counts.bids} 条`),
+          h('p', { className: 'small muted' }, `文件哈希：${excelPreview.sha256.slice(0, 16)}…`),
+          excelPreview.sampleProjects?.length ? h('p', { className: 'small muted' }, `示例：${excelPreview.sampleProjects.map(row => row.projectDisplayName ?? '—').join('、')}`) : null,
+        ) : null,
+        excelResult ? h('div', { className: 'notice' }, `已导入为未验证历史记录，runId：${excelResult.runId}`) : null,
+        h('div', { className: 'row', style: { marginTop: '10px' } },
+          h('button', { type: 'button', disabled: excelBusy, onClick: previewExcel }, excelBusy ? '处理中…' : '预览 Excel'),
+          h('button', { type: 'button', className: 'primary', disabled: excelBusy || !excelPreview || !actor.trim(), onClick: confirmExcel }, '确认导入 Excel'),
+        ),
+      )
+    }
+
+    function SnapshotUploadCard({ sources, actor }) {
+      const [sourceId, setSourceId] = React.useState('')
+      const [url, setUrl] = React.useState('')
+      const [fileName, setFileName] = React.useState('')
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState('')
+      const [result, setResult] = React.useState(null)
+      const inputRef = React.useRef(null)
+      const eligible = (sources ?? []).filter(source => source.enabled && source.accessReview?.status === 'approved_for_conservative_public_poc')
+      const selected = eligible.find(source => source.id === sourceId)
+      const submit = async () => {
+        setBusy(true); setError(''); setResult(null)
+        try {
+          if (!actor.trim()) throw new Error('请先在上方填写操作人')
+          if (!sourceId) throw new Error('请选择已启用且审核通过的来源')
+          if (!url.trim()) throw new Error('请填写原文 URL')
+          const file = inputRef.current?.files?.[0]
+          if (!file) throw new Error('请选择 HTML 文件')
+          if (file.size > (selected?.request?.maxBytes ?? 3000000)) throw new Error('文件超过该来源的大小上限')
+          const html = await file.text()
+          const value = await api('sources/import-snapshot', { sourceId, url: url.trim(), finalUrl: url.trim(), html, actor: actor.trim() })
+          setResult(value)
+          setUrl('')
+          setFileName('')
+          if (inputRef.current) inputRef.current.value = ''
+        } catch (reason) { setError(reason.message) } finally { setBusy(false) }
+      }
+      return h('div', { className: 'card snapshot-upload' },
+        h('h2', null, '上传原文快照'),
+        h('p', { className: 'small muted' }, '用于手工保存已下载的原始公告页。HTML 只作为不可信证据存储，不会执行；来源必须已启用且访问审核通过，URL 必须在该来源的允许域名内。'),
+        eligible.length ? h('label', null, '来源', h('select', { value: sourceId, disabled: busy, onChange: event => setSourceId(event.target.value) },
+          h('option', { value: '' }, '请选择来源'),
+          eligible.map(source => h('option', { key: source.id, value: source.id }, `${source.name} · ${source.id}`)),
+        )) : h('p', { className: 'empty' }, '暂无可上传的来源：请先启用并完成访问审核。'),
+        h('label', null, '原文 URL', h('input', { type: 'text', value: url, disabled: busy || !eligible.length, placeholder: 'https://…', onChange: event => setUrl(event.target.value) })),
+        h('label', null, 'HTML 文件', h('input', { type: 'file', accept: '.html,.htm,.txt', ref: inputRef, disabled: busy || !eligible.length, onChange: event => setFileName(event.target.files?.[0]?.name ?? '') })),
+        fileName ? h('p', { className: 'small muted' }, `已选择：${fileName}`) : null,
+        error ? h('div', { className: 'error', role: 'alert' }, error) : null,
+        result ? h('div', { className: 'notice' }, h('strong', null, '快照已导入'), h('p', null, `runId：${result.runId}`), h('p', null, `新增：公告 ${result.summary?.noticesNew ?? 0} · 项目 ${result.summary?.projectsNew ?? 0} · 标包 ${result.summary?.lotsNew ?? 0} · 证据 ${result.summary?.evidenceNew ?? 0}`)) : null,
+        h('button', { type: 'button', className: 'primary', disabled: busy || !eligible.length || !actor.trim(), onClick: submit }, busy ? '正在导入…' : '导入快照'),
+      )
+    }
+
     function SourceManager() {
       const [data, setData] = React.useState(null)
       const [draft, setDraft] = React.useState(null)
@@ -441,6 +572,8 @@ window.__ModuleLoader__.load({
           )),
         ),
         h(AgentBudgetPanel),
+        h(SnapshotUploadCard, { sources: data.sources, actor }),
+        h(BatchImportCard, { actor, currentVersionId: data.currentVersionId, onApplied: load }),
         h('div', { className: 'card' },
           h('h2', null, '候选来源'),
           h('p', { className: 'small muted' }, 'Agent 发现的网站先进入这里；转换后仍需完成访问审核才能启用。'),

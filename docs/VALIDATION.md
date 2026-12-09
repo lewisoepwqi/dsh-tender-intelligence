@@ -9,7 +9,7 @@ npm test
 npm run check
 ```
 
-默认结果：188 通过、3 个可选 Excel 集成测试跳过；显式设置 `TI_LEGACY_EXCEL_TEMPLATE`、`TI_LEGACY_MANUAL_WORKBOOK` 和 `TI_PYTHON` 后 191/191 通过，包校验通过。
+默认结果：200 通过、4 个可选 Excel 集成测试跳过；显式设置 `TI_LEGACY_EXCEL_TEMPLATE`、`TI_LEGACY_MANUAL_WORKBOOK` 和 `TI_PYTHON` 后 204/204 通过，包校验通过。
 
 覆盖范围：
 
@@ -23,6 +23,7 @@ npm run check
 - DSH 工具 lossless JSON、认证 API 和租约恢复。
 - Schema v1→v6 迁移、备份、失败回滚和中断恢复。
 - 子 Agent 预算预留、并发上限、用量回收、缺失用量、截止拒绝、失败分类和派发记录哈希。
+- 画像提案待批准、快照上传的来源/域名/大小校验、YAML 差异预览与版本冲突、Excel canonical 预览与确认。
 
 ## 真实 DSH Agent
 
@@ -64,6 +65,7 @@ tender_search_start
 - 历史运行中出现过抽取或复核达到输出上限、结构化输出非法 JSON；前者通过校准上限解决，后者重试一次后成功。
 - 隔离浏览器验收覆盖 0.2.0 新页面段落：子 Agent 预算卡片、按角色派发与用量、未复核提示（有失败复核时显示，全部完成时不显示）、390px 移动端无横向溢出、深浅色截图，JS console error 为 0。
 - 部署后的 3081 页面同样显示子 Agent 预算卡片；线上库无检索运行，派发明细以隔离实例的真实数据验收。
+- 页面导入验收：真实 HTML 文件上传生成 1 条公告、1 个项目、1 个标包和 10 条证据；YAML 预览后生成新配置版本；Excel 工作簿预览后导入为未验证记录，console error 为 0。
 
 该验证只证明编排链路和确定性校验有效，不构成业务准确率结论。
 

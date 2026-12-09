@@ -26,6 +26,8 @@ import { mergeProjects, setProjectTracking, splitProject } from '../core/lifecyc
 import { exportProjects } from '../core/project-export.mjs'
 import { getAgentSearchConfig, saveAgentSearchConfig } from '../core/agent-search-config.mjs'
 import { finishAgentSearch, getAgentSearchStatus, startAgentSearch } from '../core/search-loop.mjs'
+import { importVerifiedSnapshot } from '../core/snapshot-import.mjs'
+import { applyConfigImport, confirmExcelImport, previewConfigImport, previewExcelImport } from '../core/config-import.mjs'
 import { newId } from '../core/util.mjs'
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' }
@@ -39,7 +41,7 @@ async function readJsonBody(req) {
   let body = ''
   for await (const chunk of req) {
     body += chunk
-    if (Buffer.byteLength(body) > 1024 * 1024) throw Object.assign(new Error('body_too_large'), { statusCode: 413, code: 'BODY_TOO_LARGE' })
+    if (Buffer.byteLength(body) > 8 * 1024 * 1024) throw Object.assign(new Error('body_too_large'), { statusCode: 413, code: 'BODY_TOO_LARGE' })
   }
   try {
     return JSON.parse(body || '{}')
@@ -56,6 +58,8 @@ function required(value, name) {
 function errorStatus(error) {
   if (error.statusCode) return error.statusCode
   if (/NOT_FOUND|UNREADABLE/.test(error.code ?? '')) return 404
+  if (/TOO_LARGE/.test(error.code ?? '')) return 413
+  if (/NOT_ENABLED|PROTOCOL_NOT_ALLOWED|HOST_NOT_ALLOWED|URL_CREDENTIALS/.test(error.code ?? '')) return 400
   if (/CONFLICT|NOT_PENDING|STALE|VERSION_NOT_APPLIED|LOCKED|BUSY|DUPLICATE/.test(error.code ?? '')) return 409
   if (/INVALID|REQUIRED|INVALID_ARG|NOT_ALLOWED/.test(error.code ?? '')) return 400
   if (/FORBIDDEN/.test(error.code ?? '')) return 403
@@ -259,6 +263,42 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
       candidateId: required(body.candidateId, 'candidateId'),
       actor: required(body.actor, 'actor'),
       expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId'),
+    })
+  })
+
+  register('/api/tender/companion/config-import/preview', 'POST', async body => {
+    const { config } = await getRuntime()
+    return previewConfigImport({ configDir: config.root, kind: required(body.kind, 'kind'), document: typeof body.document === 'string' ? body.document : '' })
+  })
+
+  register('/api/tender/companion/config-import/apply', 'POST', async body => {
+    const { config } = await getRuntime()
+    return applyConfigImport({ storeDir: getConfigStoreDir(), configDir: config.root, kind: required(body.kind, 'kind'), document: typeof body.document === 'string' ? body.document : '', actor: required(body.actor, 'actor'), expectedCurrentVersionId: required(body.expectedCurrentVersionId, 'expectedCurrentVersionId') })
+  })
+
+  register('/api/tender/companion/imports/excel/preview', 'POST', async body => {
+    const { dataDir } = await getRuntime()
+    return previewExcelImport({ dataDir, packageRoot, fileName: required(body.fileName, 'fileName'), base64: typeof body.base64 === 'string' ? body.base64 : '' })
+  })
+
+  register('/api/tender/companion/imports/excel/confirm', 'POST', async body => {
+    const { store, config, dataDir } = await getRuntime()
+    return confirmExcelImport({ store, config, dataDir, previewId: required(body.previewId, 'previewId'), actor: required(body.actor, 'actor') })
+  })
+
+  register('/api/tender/companion/sources/import-snapshot', 'POST', async body => {
+    const { store, config, dataDir } = await getRuntime()
+    return importVerifiedSnapshot({
+      store, config, dataDir,
+      sourceId: required(body.sourceId, 'sourceId'),
+      url: required(body.url, 'url'),
+      html: typeof body.html === 'string' ? body.html : '',
+      finalUrl: body.finalUrl,
+      retrievedAt: body.retrievedAt,
+      contentType: body.contentType,
+      httpStatus: body.httpStatus,
+      actor: required(body.actor, 'actor'),
+      mode: 'human_upload',
     })
   })
 
