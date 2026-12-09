@@ -10,7 +10,8 @@ import { openStore } from '../core/store.mjs'
 import { runFixtureReplay } from '../core/runner.mjs'
 import { runOnlineDiscovery } from '../core/online.mjs'
 import { runLegacyExcelImport } from '../core/manual-import.mjs'
-import { exportRun } from '../core/exporters.mjs'
+import { exportRunObserved } from '../core/metrics.mjs'
+import { recordHumanDecision } from '../core/review-decisions.mjs'
 import { errorInfo } from '../core/util.mjs'
 import { parseOptions } from './options.mjs'
 
@@ -50,6 +51,7 @@ async function main() {
         'dsh-tender-intelligence export --run-id ID [--output-dir PATH]',
         'dsh-tender-intelligence status [--data-dir PATH]',
         'dsh-tender-intelligence reviews [--limit N] [--data-dir PATH]',
+        'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]',
         'dsh-tender-intelligence sources [--config-dir PATH]',
       ],
       note: 'Online collection requires enabled task/source configuration. No scheduler is installed by this CLI.',
@@ -72,7 +74,7 @@ async function main() {
       const tables = ['raw_documents', 'manual_records', 'projects', 'procurement_rounds', 'lots', 'notices', 'bid_records', 'match_results', 'review_items', 'export_records', 'collection_runs']
       print({
         counts: Object.fromEntries(tables.map(table => [table, store.count(table)])),
-        recentRuns: store.db.prepare('SELECT run_id,task_id,status,started_at,finished_at,summary_json FROM collection_runs ORDER BY started_at DESC LIMIT 10').all().map(run => ({ ...run, summary: JSON.parse(run.summary_json), summary_json: undefined })),
+        recentRuns: store.db.prepare('SELECT run_id,task_id,status,started_at,finished_at,summary_json,metrics_json FROM collection_runs ORDER BY started_at DESC LIMIT 10').all().map(run => ({ ...run, summary: JSON.parse(run.summary_json), metrics: JSON.parse(run.metrics_json), summary_json: undefined, metrics_json: undefined })),
       })
       return
     }
@@ -81,9 +83,16 @@ async function main() {
       print(store.db.prepare("SELECT * FROM review_items WHERE status='open' ORDER BY created_at DESC LIMIT ?").all(limit).map(item => ({ ...item, details: JSON.parse(item.details_json), details_json: undefined })))
       return
     }
+    if (command === 'review-decide') {
+      for (const key of ['review-item', 'decision', 'decided-by', 'rationale']) {
+        if (!args[key]) throw new Error(`MISSING_ARGUMENT: --${key}`)
+      }
+      print(recordHumanDecision({ store, reviewItemId: args['review-item'], decision: args.decision, decidedBy: args['decided-by'], rationale: args.rationale, supersedesId: args.supersedes ?? null }))
+      return
+    }
     if (command === 'export') {
       if (!args['run-id']) throw new Error('MISSING_ARGUMENT: --run-id')
-      print(exportRun({ store, config, runId: args['run-id'], outputDir }))
+      print(exportRunObserved({ store, config, runId: args['run-id'], outputDir }))
       return
     }
     if (command !== 'run') throw new Error(`UNKNOWN_COMMAND: ${command}`)
@@ -96,7 +105,7 @@ async function main() {
       result = await runOnlineDiscovery({ store, config, task })
     } else if (task.type === 'legacy_excel_import') result = await runLegacyExcelImport({ store, config, task, canonicalPath: await canonicalFromWorkbook(task, args, dataDir) })
     else throw new Error(`TASK_TYPE_NOT_IMPLEMENTED: ${task.type}`)
-    const exports = exportRun({ store, config, runId: result.runId, outputDir })
+    const exports = exportRunObserved({ store, config, runId: result.runId, outputDir })
     print({ ...result, exports })
     if (result.summary.status === 'failed') process.exitCode = 1
     else if (result.summary.status === 'completed_with_errors') process.exitCode = 2

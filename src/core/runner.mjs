@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { errorInfo, isAbortError } from './util.mjs'
 import { parseAndIngest } from './ingest.mjs'
+import { addFailure, emptyRunMetrics, finalizeSourceMetrics, newSourceMetrics } from './metrics.mjs'
 
 const EMPTY_SUMMARY = () => ({
   documentsSucceeded: 0,
@@ -57,31 +58,59 @@ export async function runFixtureReplay({ store, config, task, workspaceRoot }) {
   const { runId } = store.startRun({ taskId: task.id, configHash: config.configHash })
   const summary = EMPTY_SUMMARY()
   const errors = []
+  const metrics = emptyRunMetrics()
+  metrics.search = { status: 'not_applicable', requests: 0, costCny: null, basis: 'fixture_replay_has_no_search' }
+  const sourceMetrics = new Map()
+  const ensureSource = source => {
+    if (!sourceMetrics.has(source.id)) {
+      const value = newSourceMetrics()
+      sourceMetrics.set(source.id, value)
+      metrics.sources[source.id] = value
+    }
+    return sourceMetrics.get(source.id)
+  }
+  const finalizeAll = () => {
+    for (const [sourceId, value] of sourceMetrics) {
+      if (value.status === 'running') finalizeSourceMetrics(store, { runId, sourceId, sourceMetrics: value, errors, mode: 'fixture_replay' })
+    }
+  }
   try {
     for (const fixture of task.fixtures ?? []) {
+      let source
+      const started = Date.now()
       try {
-        const source = sourceForFixture(config, fixture)
+        source = sourceForFixture(config, fixture)
+        const sourceMetric = ensureSource(source)
+        sourceMetric.fetchedCount += 1
         const input = await fixtureInput(workspaceRoot, fixture)
         const result = parseAndIngest({ store, config, source, input, runId })
+        sourceMetric.parsedCount += 1
+        sourceMetric.ingestedCount += 1
         for (const [key, value] of Object.entries(result.summary)) summary[key] += value
         summary.documentsSucceeded += 1
       } catch (error) {
         summary.documentsFailed += 1
         errors.push({ fixture, ...errorInfo(error) })
+        addFailure(metrics, error, source?.id)
+      } finally {
+        if (source) ensureSource(source).durationMs += Math.max(0, Date.now() - started)
       }
     }
+    finalizeAll()
     summary.status = summary.documentsSucceeded === 0 ? 'failed' : summary.documentsFailed > 0 ? 'completed_with_errors' : 'completed'
     summary.newBusinessRecords = summary.projectsNew + summary.noticesNew + summary.lotsNew + summary.bidsNew
     summary.hasNoNewOpportunities = summary.status !== 'failed' && summary.newBusinessRecords === 0
-    store.finishRun(runId, summary.status, summary, errors)
+    store.finishRun(runId, summary.status, summary, errors, metrics)
     return { runId, summary, errors }
   } catch (error) {
+    addFailure(metrics, error)
+    finalizeAll()
     summary.documentsFailed += 1
     errors.push(errorInfo(error))
     summary.status = isAbortError(error) ? 'interrupted' : 'failed'
     summary.newBusinessRecords = summary.projectsNew + summary.noticesNew + summary.lotsNew + summary.bidsNew
     summary.hasNoNewOpportunities = false
-    store.finishRun(runId, summary.status, summary, errors)
+    store.finishRun(runId, summary.status, summary, errors, metrics)
     throw error
   }
 }

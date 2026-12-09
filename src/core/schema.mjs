@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export const SCHEMA_V1_SQL = `
 CREATE TABLE IF NOT EXISTS sources (
@@ -326,7 +326,18 @@ CREATE TABLE IF NOT EXISTS review_decisions (
 CREATE INDEX IF NOT EXISTS review_decisions_item_idx ON review_decisions(review_item_id, decided_at);
 `
 
+export const SCHEMA_V3_SQL = `
+ALTER TABLE collection_runs ADD COLUMN metrics_json TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE collection_run_sources ADD COLUMN ingested_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE collection_run_sources ADD COLUMN duration_ms INTEGER;
+ALTER TABLE collection_run_sources ADD COLUMN failure_class TEXT;
+ALTER TABLE collection_run_sources ADD COLUMN started_at TEXT;
+ALTER TABLE collection_run_sources ADD COLUMN finished_at TEXT;
+ALTER TABLE collection_run_sources ADD COLUMN metrics_json TEXT NOT NULL DEFAULT '{}';
+`
+
 export const MIGRATIONS = [
   { version: 1, name: 'baseline', sql: SCHEMA_V1_SQL },
   { version: 2, name: 'leases-recovery-and-human-decisions', sql: SCHEMA_V2_SQL },
+  { version: 3, name: 'run-observability', sql: SCHEMA_V3_SQL },
 ]

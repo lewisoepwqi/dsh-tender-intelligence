@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp } from 'node:fs/promises'
+import { copyFile, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { parse, stringify } from 'yaml'
 import { apply } from '../src/plugin/index.mjs'
 import { openStore } from '../src/core/store.mjs'
+import { losslessParse } from '../src/core/lossless-json.mjs'
 
 const root = new URL('../', import.meta.url).pathname
 
@@ -15,7 +17,7 @@ function assertLossless(value, path = '$') {
   else if (value && typeof value === 'object') Object.entries(value).forEach(([key, item]) => assertLossless(item, `${path}.${key}`))
 }
 
-function pluginHarness(dataDir) {
+function pluginHarness(dataDir, configDir = `${root}config/examples`) {
   const tools = new Map()
   const skills = new Map()
   const ctx = {
@@ -23,7 +25,7 @@ function pluginHarness(dataDir) {
     skills: { register: definition => { skills.set(definition.name, definition) } },
     on: () => {},
   }
-  apply(ctx, { configDir: `${root}config/examples`, dataDir })
+  apply(ctx, { configDir, dataDir })
   return { tools, skills }
 }
 
@@ -45,4 +47,63 @@ test('DSH source and review tool outputs are lossless JSON when optional fields 
   assert.equal(reviews.items.length, 1)
   assert.equal(Object.hasOwn(reviews.items[0], 'details_json'), false)
   assert.deepEqual(reviews.items[0].details, {})
+})
+
+test('all six DSH tools render lossless JSON and no tool can write human decisions', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ti-plugin-all-output-'))
+  const configDir = join(dir, 'config')
+  const dataDir = join(dir, 'data')
+  const { mkdir } = await import('node:fs/promises')
+  await mkdir(configDir, { recursive: true })
+  for (const name of ['sources.yaml', 'target-profiles.yaml', 'output-profiles.yaml', 'tasks.yaml', 'rule-pack.yaml']) {
+    await copyFile(join(root, 'config/examples', name), join(configDir, name))
+  }
+  const sourcesPath = join(configDir, 'sources.yaml')
+  const sourcesDoc = parse(await readFile(sourcesPath, 'utf8'))
+  sourcesDoc.sources.find(source => source.id === 'ccgp').enabled = true
+  await writeFile(sourcesPath, stringify(sourcesDoc))
+
+  const { tools } = pluginHarness(dataDir, configDir)
+  assert.deepEqual([...tools.keys()].sort(), [
+    'tender_import_snapshot', 'tender_review_list', 'tender_run', 'tender_semantic_review', 'tender_sources', 'tender_status',
+  ])
+  const exec = { signal: new AbortController().signal }
+  const verify = async (name, args) => {
+    const tool = tools.get(name)
+    const result = await tool.execute(args, exec)
+    assertLossless(result, name)
+    const rendered = tool.output.render(args, result)
+    assert.equal(rendered[0].type, 'text')
+    assert.deepEqual(losslessParse(rendered[0].text), result, name)
+    return result
+  }
+
+  await verify('tender_sources', {})
+  await verify('tender_status', {})
+  await verify('tender_run', { taskId: 'public-fixture-smoke' })
+
+  const manifest = JSON.parse(await readFile(join(root, 'fixtures/public/manifest.json'), 'utf8'))
+  const item = manifest.items.find(entry => entry.snapshotPath?.endsWith('ccgp-award-example.html'))
+  await verify('tender_import_snapshot', {
+    sourceId: 'ccgp', url: item.finalUrl ?? item.url,
+    html: await readFile(join(root, item.snapshotPath), 'utf8'),
+    retrievedAt: item.retrievedAt, contentType: item.contentType, httpStatus: item.status,
+  })
+  await verify('tender_review_list', { limit: 5 })
+
+  const store = openStore(join(dataDir, 'intelligence.sqlite'), join(dataDir, 'snapshots'))
+  let lot
+  try {
+    lot = store.db.prepare("SELECT * FROM lots WHERE lot_name='钳工实训基地建设(二次)'").get()
+  } finally {
+    store.close()
+  }
+  assert.ok(lot)
+  await verify('tender_semantic_review', {
+    entityType: 'lot', entityId: lot.id, relevant: false,
+    matchedModuleIds: ['management-consulting'], matchDegree: 'high',
+    reason: 'Synthetic tool-output test; not a business decision.',
+    evidenceQuotes: ['钳工实训基地建设(二次)'], confidence: 0.9,
+    uncertainty: 'test only', needsHumanReview: true,
+  })
 })

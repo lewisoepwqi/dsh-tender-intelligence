@@ -4,6 +4,7 @@ import { createEvidence } from './evidence.mjs'
 import { review } from './ingest.mjs'
 import { screenEntity } from './screening.mjs'
 import { makeId, normalizeWhitespace, nowIso, stableHash } from './util.mjs'
+import { emptyRunMetrics } from './metrics.mjs'
 
 const json = value => JSON.stringify(value ?? null)
 
@@ -51,6 +52,8 @@ export async function runLegacyExcelImport({ store, config, task, canonicalPath 
     reviewItems: 0,
   }
   const errors = []
+  const metrics = emptyRunMetrics()
+  metrics.search = { status: 'not_applicable', requests: 0, costCny: null, basis: 'manual_import_has_no_search' }
   try {
     const serialized = JSON.stringify(canonical)
     const computedHash = createHash('sha256').update(serialized).digest('hex')
@@ -109,7 +112,7 @@ export async function runLegacyExcelImport({ store, config, task, canonicalPath 
   }
   summary.newBusinessRecords = summary.manualProjectsNew + summary.manualBidsNew
   summary.hasNoNewOpportunities = summary.status !== 'failed' && summary.newBusinessRecords === 0
-  store.finishRun(runId, summary.status, summary, errors)
+  store.finishRun(runId, summary.status, summary, errors, metrics)
   if (errors.length) throw new Error(`LEGACY_IMPORT_FAILED: ${errors[0].message}`)
   return { runId, summary, errors }
 }

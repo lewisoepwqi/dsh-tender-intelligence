@@ -136,7 +136,18 @@ export function ingestParsedDocument({ store, config, source, input, parsed, run
 }
 
 export function parseAndIngest({ store, config, source, input, runId }) {
-  const parsed = parseDocument({ source, ...input })
-  const summary = ingestParsedDocument({ store, config, source, input, parsed, runId })
-  return { parsed, summary }
+  let parsed
+  try {
+    parsed = parseDocument({ source, ...input })
+  } catch (error) {
+    error.stage = 'parse'
+    throw error
+  }
+  try {
+    const summary = ingestParsedDocument({ store, config, source, input, parsed, runId })
+    return { parsed, summary }
+  } catch (error) {
+    error.stage = 'ingest'
+    throw error
+  }
 }

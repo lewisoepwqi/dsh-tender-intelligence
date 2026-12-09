@@ -1,6 +1,7 @@
 import { createEvidence } from './evidence.mjs'
 import { review } from './ingest.mjs'
 import { makeId, nowIso } from './util.mjs'
+import { emptyRunMetrics } from './metrics.mjs'
 
 const json = value => JSON.stringify(value ?? null)
 
@@ -35,6 +36,8 @@ export function applyAgentReview({ store, config, input, actor = 'dsh_agent' }) 
   if (!context.rawDocumentId || !context.match) throw new Error('REVIEW_ENTITY_NOT_FOUND')
   const { runId } = store.startRun({ taskId: 'agent_semantic_review', configHash: config.configHash })
   const timestamp = nowIso()
+  const metrics = emptyRunMetrics()
+  metrics.search = { status: 'not_applicable', requests: 0, costCny: null, basis: 'semantic_review_has_no_search' }
   try {
     const disposition = input.needsHumanReview ? 'needs_human_review' : input.relevant ? 'agent_relevant' : 'agent_excluded'
     const reviewId = makeId('agent_review', runId, input.entityType, input.entityId)
@@ -63,10 +66,10 @@ export function applyAgentReview({ store, config, input, actor = 'dsh_agent' }) 
       }
     })
     const summary = { status: 'completed', agentReviews: 1, relevant: input.relevant, disposition, claimType: 'agent_inferred', humanConfirmed: false }
-    store.finishRun(runId, 'completed', summary, [])
+    store.finishRun(runId, 'completed', summary, [], metrics)
     return { runId, reviewId, summary }
   } catch (error) {
-    store.finishRun(runId, 'failed', { status: 'failed', agentReviews: 0 }, [{ message: error.message }])
+    store.finishRun(runId, 'failed', { status: 'failed', agentReviews: 0 }, [{ message: error.message }], metrics)
     throw error
   }
 }

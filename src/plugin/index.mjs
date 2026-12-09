@@ -7,16 +7,17 @@ import { openStore } from '../core/store.mjs'
 import { runFixtureReplay } from '../core/runner.mjs'
 import { runOnlineDiscovery } from '../core/online.mjs'
 import { runLegacyExcelImport } from '../core/manual-import.mjs'
-import { exportRun } from '../core/exporters.mjs'
 import { parseAndIngest } from '../core/ingest.mjs'
 import { applyAgentReview } from '../core/agent-review.mjs'
 import { assertAllowedUrl } from '../core/util.mjs'
+import { losslessStringify } from '../core/lossless-json.mjs'
+import { classifyFailure, emptyRunMetrics, exportRunObserved, recordSourceObservation } from '../core/metrics.mjs'
 
 export const name = 'tender-intelligence'
 export const inject = ['tools', 'skills']
 
 const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
-const render = value => [{ type: 'text', text: JSON.stringify(value) }]
+const render = value => [{ type: 'text', text: losslessStringify(value) }]
 const objectSchema = { type: 'object' }
 
 function tool({ name, description, parameters = {}, execute }) {
@@ -74,7 +75,7 @@ export function apply(ctx, rawConfig = {}) {
       const tables = ['raw_documents', 'manual_records', 'projects', 'procurement_rounds', 'lots', 'notices', 'bid_records', 'match_results', 'review_items', 'export_records', 'collection_runs']
       return {
         counts: Object.fromEntries(tables.map(table => [table, store.count(table)])),
-        recentRuns: store.db.prepare('SELECT run_id,task_id,status,started_at,finished_at,summary_json FROM collection_runs ORDER BY started_at DESC LIMIT 10').all().map(run => ({ runId: run.run_id, taskId: run.task_id, status: run.status, startedAt: run.started_at, finishedAt: run.finished_at, summary: JSON.parse(run.summary_json) })),
+        recentRuns: store.db.prepare('SELECT run_id,task_id,status,started_at,finished_at,summary_json,metrics_json FROM collection_runs ORDER BY started_at DESC LIMIT 10').all().map(run => ({ runId: run.run_id, taskId: run.task_id, status: run.status, startedAt: run.started_at, finishedAt: run.finished_at, summary: JSON.parse(run.summary_json), metrics: JSON.parse(run.metrics_json) })),
       }
     },
   }))
@@ -102,7 +103,7 @@ export function apply(ctx, rawConfig = {}) {
         result = await runLegacyExcelImport({ store, config, task, canonicalPath: resolve(args.canonicalPath) })
       } else throw new Error(`TASK_TYPE_NOT_IMPLEMENTED: ${task.type}`)
       exec.signal.throwIfAborted()
-      const exports = exportRun({ store, config, runId: result.runId, outputDir: join(dataDir, 'exports') })
+      const exports = exportRunObserved({ store, config, runId: result.runId, outputDir: join(dataDir, 'exports') })
       return { ...result, exports }
     },
   }))
@@ -129,14 +130,18 @@ export function apply(ctx, rawConfig = {}) {
       if (Buffer.byteLength(args.html, 'utf8') > (source.request?.maxBytes ?? 3000000)) throw new Error('RESPONSE_TOO_LARGE')
       const input = { url: args.url, finalUrl: args.finalUrl ?? args.url, html: args.html, retrievedAt: args.retrievedAt ?? new Date().toISOString(), contentType: args.contentType ?? 'text/html', httpStatus: args.httpStatus ?? 200, headers: {} }
       const { runId } = store.startRun({ taskId: 'agent_snapshot_import', configHash: config.configHash })
+      const metrics = emptyRunMetrics()
+      metrics.search = { status: 'not_applicable', requests: 0, costCny: null, basis: 'snapshot_import_has_no_search' }
       try {
         const result = parseAndIngest({ store, config, source, input, runId })
         const summary = { ...result.summary, documentsSucceeded: 1, documentsFailed: 0, status: 'completed' }
-        store.finishRun(runId, 'completed', summary, [])
-        const exports = exportRun({ store, config, runId, outputDir: join(dataDir, 'exports') })
+        recordSourceObservation(store, { runId, sourceId: source.id, status: 'completed', fetchedCount: 1, parsedCount: 1, ingestedCount: 1, durationMs: 0, failureClass: null, errors: [], metrics: { mode: 'snapshot_import' } })
+        store.finishRun(runId, 'completed', summary, [], metrics)
+        const exports = exportRunObserved({ store, config, runId, outputDir: join(dataDir, 'exports') })
         return { runId, summary, exports }
       } catch (error) {
-        store.finishRun(runId, 'failed', { documentsSucceeded: 0, documentsFailed: 1, status: 'failed' }, [{ message: error.message }])
+        recordSourceObservation(store, { runId, sourceId: source.id, status: 'failed', fetchedCount: 1, parsedCount: 0, ingestedCount: 0, durationMs: 0, failureClass: classifyFailure(error), errors: [{ message: error.message }], metrics: { mode: 'snapshot_import' } })
+        store.finishRun(runId, 'failed', { documentsSucceeded: 0, documentsFailed: 1, status: 'failed' }, [{ message: error.message }], metrics)
         throw error
       }
     },

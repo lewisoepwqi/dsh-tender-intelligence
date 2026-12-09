@@ -187,8 +187,8 @@ export function openStore(databasePath, snapshotDirectory, options = {}) {
       const startedAt = now().toISOString()
       const lease = store.transaction(() => {
         const acquired = acquireLease(db, { taskId, runId, owner, now: now(), leaseMs })
-        db.prepare('INSERT INTO collection_runs(run_id,task_id,config_hash,status,started_at,heartbeat_at,summary_json) VALUES (?,?,?,?,?,?,?)')
-          .run(runId, taskId, configHash, 'running', startedAt, startedAt, '{}')
+        db.prepare('INSERT INTO collection_runs(run_id,task_id,config_hash,status,started_at,heartbeat_at,summary_json,metrics_json) VALUES (?,?,?,?,?,?,?,?)')
+          .run(runId, taskId, configHash, 'running', startedAt, startedAt, '{}', '{}')
         return acquired
       })
       return { runId, startedAt, lease }
@@ -204,11 +204,13 @@ export function openStore(databasePath, snapshotDirectory, options = {}) {
       })
       return timestamp
     },
-    finishRun(runId, status, summary, errors = []) {
+    finishRun(runId, status, summary, errors = [], metrics = {}) {
       const finishedAt = now().toISOString()
+      const run = db.prepare('SELECT started_at FROM collection_runs WHERE run_id=?').get(runId)
+      const durationMs = run ? Math.max(0, Date.parse(finishedAt) - Date.parse(run.started_at)) : null
       store.transaction(() => {
-        db.prepare('UPDATE collection_runs SET status=?,finished_at=?,heartbeat_at=?,summary_json=?,error_json=? WHERE run_id=?')
-          .run(status, finishedAt, finishedAt, JSON.stringify(summary), JSON.stringify(errors), runId)
+        db.prepare('UPDATE collection_runs SET status=?,finished_at=?,heartbeat_at=?,summary_json=?,error_json=?,metrics_json=? WHERE run_id=?')
+          .run(status, finishedAt, finishedAt, JSON.stringify(summary), JSON.stringify(errors), JSON.stringify({ durationMs, ...metrics, durationMs }), runId)
         db.prepare('DELETE FROM task_leases WHERE run_id=?').run(runId)
       })
     },
