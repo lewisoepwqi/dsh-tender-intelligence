@@ -28,6 +28,8 @@ import { getAgentSearchConfig, saveAgentSearchConfig } from '../core/agent-searc
 import { finishAgentSearch, getAgentSearchStatus, startAgentSearch } from '../core/search-loop.mjs'
 import { importVerifiedSnapshot } from '../core/snapshot-import.mjs'
 import { applyConfigImport, confirmExcelImport, previewConfigImport, previewExcelImport } from '../core/config-import.mjs'
+import { getDeliverable, listDeliverables, saveDeliverable } from '../core/deliverables.mjs'
+import { buildCoverageReport } from '../core/coverage.mjs'
 import { newId } from '../core/util.mjs'
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' }
@@ -71,7 +73,9 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
     kind: 'exact',
     path,
     handler: async (req, res) => {
-      const rejection = ctx.connection.requestRejection({ headers: req.headers })
+      let admission = null
+      try { admission = typeof ctx.connection.admit === 'function' ? ctx.connection.admit({ headers: req.headers }) : null } catch { admission = null }
+      const rejection = admission?.rejection ?? ctx.connection.requestRejection({ headers: req.headers })
       if (rejection) {
         send(res, rejection, { ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden', message: 'Authentication or request trust check failed.' } })
         return
@@ -85,7 +89,8 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
         if (method === 'POST' && (req.headers['content-type'] !== 'application/json' || req.headers['x-dsh-tender-request'] !== '1')) {
           throw Object.assign(new Error('json_and_tender_header_required'), { statusCode: 400, code: 'json_and_tender_header_required' })
         }
-        const value = await handler(body, req)
+        const context = { principal: admission?.peer?.principal ?? null }
+        const value = await handler(body, req, context)
         send(res, 200, { ok: true, value })
       } catch (error) {
         send(res, errorStatus(error), { ok: false, error: errorInfo(error) })
@@ -110,7 +115,7 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
 
   register('/api/tender/companion/agent-search/runs', 'GET', async () => {
     const { store } = await getRuntime()
-    return { items: store.db.prepare('SELECT * FROM agent_search_runs ORDER BY created_at DESC LIMIT 20').all().map(row => ({ searchId: row.search_id, runId: row.collection_run_id, status: row.status, budget: JSON.parse(row.budget_json), spent: JSON.parse(row.spent_json), trace: JSON.parse(row.trace_json), createdAt: row.created_at })) }
+    return { items: store.db.prepare('SELECT * FROM agent_search_runs ORDER BY created_at DESC LIMIT 20').all().map(row => ({ searchId: row.search_id, runId: row.collection_run_id, status: row.status, requestKey: row.request_key ?? null, sessionId: row.session_id ?? null, receipt: row.receipt_json ? JSON.parse(row.receipt_json) : null, budget: JSON.parse(row.budget_json), spent: JSON.parse(row.spent_json), trace: JSON.parse(row.trace_json), createdAt: row.created_at })) }
   })
 
   register('/api/tender/companion/agent-search/status', 'GET', async (_body, req) => {
@@ -119,21 +124,72 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
     return getAgentSearchStatus({ store, searchId: required(url.searchParams.get('searchId'), 'searchId') })
   })
 
+  register('/api/tender/companion/coverage', 'GET', async (_body, req) => {
+    const { store, config } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return buildCoverageReport({ store, config, runId: url.searchParams.get('runId') || null })
+  })
+
+  register('/api/tender/companion/deliverables', 'GET', async (_body, req) => {
+    const { store } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return listDeliverables({ store, limit: Number(url.searchParams.get('limit')) || 20 })
+  })
+
+  register('/api/tender/companion/deliverables/detail', 'GET', async (_body, req) => {
+    const { store } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return getDeliverable({
+      store,
+      deliverableId: required(url.searchParams.get('id'), 'id'),
+      version: url.searchParams.get('version') ? Number(url.searchParams.get('version')) : null,
+    })
+  })
+
+  register('/api/tender/companion/deliverables/save', 'POST', async body => {
+    const { store } = await getRuntime()
+    return saveDeliverable({
+      store,
+      deliverableId: body.deliverableId ?? null,
+      title: required(body.title, 'title'),
+      kind: body.kind ?? 'brief',
+      contentMd: required(body.contentMd, 'contentMd'),
+      refs: Array.isArray(body.refs) ? body.refs : [],
+      createdBy: required(body.createdBy, 'createdBy'),
+      expectedVersion: body.expectedVersion ?? null,
+      requireVerifiedHuman: body.requireVerifiedHuman === true,
+    })
+  })
+
   register('/api/tender/companion/agent-search/run', 'POST', async body => {
     if (!getSessionController) throw Object.assign(new Error('session_unavailable'), { statusCode: 503, code: 'SESSION_UNAVAILABLE' })
     const { store, config } = await getRuntime()
-    const plan = startAgentSearch({ store, config, actor: required(body.actor, 'actor'), profileIds: Array.isArray(body.profileIds) ? body.profileIds : [], projectId: body.projectId ?? null, sourceIds: Array.isArray(body.sourceIds) ? body.sourceIds : [], mode: body.mode ?? 'discovery', budget: body.budget ?? {} })
+    const plan = startAgentSearch({
+      store,
+      config,
+      actor: required(body.actor, 'actor'),
+      profileIds: Array.isArray(body.profileIds) ? body.profileIds : [],
+      projectId: body.projectId ?? null,
+      sourceIds: Array.isArray(body.sourceIds) ? body.sourceIds : [],
+      mode: body.mode ?? 'discovery',
+      budget: body.budget ?? {},
+      requestKey: body.requestKey ?? null,
+    })
+    if (plan.idempotent && (plan.sessionId || plan.status !== 'running')) {
+      return { ...plan, status: plan.status ?? 'completed' }
+    }
     const controller = getSessionController()
     let session
     try {
       session = await controller.create({ cwd: packageRoot, agentPreset: 'tender-lead' })
       const prompt = `继续已有的招投标 Agent 检索运行 searchId=${plan.searchId}。先调用 tender_search_status 读取预算和 trace，再按 tender-intelligence skill 执行。本次模式=${plan.mode}，项目=${plan.projectId ?? '无'}，允许来源=${plan.sources.map(source => source.id).join(',')}，计划查询=${JSON.stringify(plan.queries)}。${plan.mode === 'project' ? '只围绕该项目补充后续阶段和原始信息，不做无关项目发现。' : '优先检索跟踪中的项目后续公告，再发现新项目。'}每个查询调用一次 tender_run_query，并写明改写原因；两轮无增益或预算耗尽即停止。只有 tender_run_query 返回 SUBAGENTS_UNAVAILABLE 时，才改用 tender_search_source、tender_fetch_page 和 tender_submit_extraction。最后调用 tender_search_finish。不要创建定时任务或外部通知。`
       await controller.prompt({ requestId: newId('web-search'), sessionId: session.sessionId, mode: 'queue', content: [{ type: 'text', text: prompt }] }, new AbortController().signal)
+      store.db.prepare('UPDATE agent_search_runs SET session_id=?,updated_at=? WHERE search_id=?').run(session.sessionId, new Date().toISOString(), plan.searchId)
     } catch (error) {
       finishAgentSearch({ store, searchId: plan.searchId, status: 'failed', reason: error.message })
       throw error
     }
-    return { ...plan, sessionId: session.sessionId, status: 'queued' }
+    return { ...plan, sessionId: session.sessionId, status: 'queued', idempotent: plan.idempotent === true }
   })
 
   register('/api/tender/companion/projects', 'GET', async (_body, req) => {
@@ -357,8 +413,9 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
     })
   })
 
-  register('/api/tender/companion/decisions', 'POST', async body => {
+  register('/api/tender/companion/decisions', 'POST', async (body, _req, context) => {
     const { store } = await getRuntime()
+    const principal = context?.principal?.kind ?? null
     return decideCompanionReview({
       store,
       reviewItemId: required(body.reviewItemId, 'reviewItemId'),
@@ -366,6 +423,10 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
       decidedBy: required(body.decidedBy, 'decidedBy'),
       rationale: required(body.rationale, 'rationale'),
       supersedesId: body.supersedesId ?? null,
+      channel: 'web_ui',
+      identityAssurance: 'agent_capable_channel',
+      authMethod: principal ? 'session_principal' : 'unverified_http',
+      sessionPrincipal: principal,
     })
   })
 }

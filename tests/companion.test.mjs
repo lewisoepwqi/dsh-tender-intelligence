@@ -92,8 +92,11 @@ test('companion example task works even when the active config has no public-fix
 test('companion human decision writes confirmed_relevant through the authenticated product flow', async () => {
   const { store, configStoreDir } = await harness()
   try {
-    const result = await decideCompanionReview({ store, configStoreDir, reviewItemId: 'review_companion', decision: 'confirm_relevant', decidedBy: 'reviewer', rationale: 'Checked original notice.' })
+    const result = await decideCompanionReview({ store, configStoreDir, reviewItemId: 'review_companion', decision: 'confirm_relevant', decidedBy: 'reviewer', rationale: 'Checked original notice.', sessionPrincipal: 'owner' })
     assert.equal(result.matchDisposition, 'confirmed_relevant')
+    assert.equal(result.channel, 'web_ui')
+    assert.equal(result.identityAssurance, 'agent_capable_channel')
+    assert.equal(result.sessionPrincipal, 'owner')
     assert.equal(store.get('review_items', 'id', 'review_companion').status, 'resolved')
   } finally {
     store.close()

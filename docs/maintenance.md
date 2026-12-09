@@ -2,11 +2,18 @@
 
 ## 配置和版本
 
-- 当前插件版本：`0.2.1`；`package.json` 与 `package-lock.json` 版本必须一致，`npm run check` 会校验。
+- 当前插件版本：`0.3.0`；`package.json` 与 `package-lock.json` 版本必须一致，`npm run check` 会校验。
 - 五类配置均需可读取；`loadConfig` 计算确定性 `configHash`，运行记录保存该哈希。
 - 配置校验覆盖必填、类型、枚举、数值边界、重复 ID 和跨文件引用；未知字段只告警，仍计入配置哈希。
 - `config/examples/` 是可移植示例；私有配置应放在 Git 忽略目录，不要提交。
 - 正式来源、画像和规则由人修改。Agent 只能创建候选或建议；对话中新增画像走 `tender_propose_profile`，生成待批准提案，批准前不生效。
+
+## 可执行规格与检查
+
+- `npm run check` 依次执行单元/集成测试、安全探针、`verify:spec`、入口语法检查和真实打包校验。
+- `spec/v1/domain.schema.json` 是核心实体的机器可读索引；`spec/v1/tools.json` 必须与 `src/plugin/index.mjs` 注册的工具名和 required 参数一致。
+- `verify:spec` 同时检查迁移版本连续、配置示例可加载、公开 fixture/eval 文件哈希未被篡改。
+- 规格与代码冲突时以代码、SQLite 约束和测试为准，并在同一次改动中修正规格；不能让 `verify:spec` 长期失败。
 
 ## 数据布局
 
@@ -22,7 +29,7 @@
 
 ## Schema 迁移与恢复
 
-- 当前 `SCHEMA_VERSION=6`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6 逐步迁移。
+- 当前 `SCHEMA_VERSION=9`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6→v7→v8→v9 逐步迁移。
 - 每次迁移和 `PRAGMA user_version` 推进在同一个事务内；失败回滚，版本号不变。
 - 升级前对非空旧库执行 `VACUUM INTO <db>.bak-v<from>-<timestamp>` 备份，备份失败则停止迁移。备份不自动删除。
 - 数据库版本高于代码时拒绝打开，避免旧代码写坏新库。
@@ -31,6 +38,9 @@
 - v4 增加项目阶段、标包阶段、跟踪队列、非破坏性合并关系和 FTS5 trigram 全文索引。
 - v5 增加 Agent 检索运行、预算、消耗与 trace；估算 Token 不是供应商账单。
 - v6 增加子 Agent 派发记录；只保存提示词与结果的哈希，不保存提示词和正文。运行中的派发在检索中断或租约被接管时标为 `interrupted`。
+- v7 为人工决策增加 `channel`、`identity_assurance`、`auth_method`、`session_principal`；旧行保持 `unknown`/`unverified`，不回填。
+- v8 为 Agent 检索增加 `request_key`、`request_json`、`receipt_json`、`session_id`；`request_key` 非空时唯一，相同 key 的启动请求返回已有运行。
+- v9 增加交付物、交付物版本和引用三表；版本保存正文、内容哈希、`client_ready` 与预检阻塞项。
 - 快照复用前会重新计算 SHA-256；损坏时返回 `SNAPSHOT_CORRUPT`，保留原文件供复核，不自动覆盖。
 
 ## 重放与恢复
@@ -87,8 +97,11 @@
 
 ## 人工确认
 
-- `review_decisions` 是追加式记录，包含确认人、依据、时间、撤销关系和 `origin=human`。
-- CLI `review-decide` 和认证页面可写；Agent 工具没有写入口。
+- `review_decisions` 是追加式记录，包含确认人、依据、时间、撤销关系、`origin=human`，以及通道和身份保证。
+- 通道取值：`web_ui`、`cli_command`、`agent_tool`、`system`、`unknown`；身份保证取值：`verified_human`、`agent_capable_channel`、`unverified`。
+- 认证页面写 `web_ui` + `agent_capable_channel`，principal 来自 DSH Connection 的 `admit()`，不从请求体自述；页面签字不等于本地真人证明。
+- 只有本地交互式 TTY 的 `review-decide` 在输入随机确认码后写 `cli_command` + `verified_human` + `local_operator`；非 TTY/CI 写 `agent_capable_channel`。
+- Agent 工具没有写入口；核心拒绝 `channel=agent_tool` 的人工决定。
 - `confirm_relevant` / `not_relevant` / `information_issue` 更新 MatchResult 当前状态和 ReviewItem 状态。
 - `match_run_results` 是历史快照，不因人工决策被改写。
 - Agent 语义结果始终保持 `agent_inferred`，不得伪装成人工确认。
@@ -96,13 +109,23 @@
 ## Agent 检索
 
 - 检索计划来自启用画像、已批准来源和跟踪队列；跟踪查询优先于新项目发现。
+- 页面和 Agent 工具可用 `requestKey` 重试：相同 key 返回已有 `searchId`，不新建 run、不重复扣预算；完成/失败时写回执。表单变化或成功后应重置 key，主动发起新的相同检索。
 - 每次查询必须记录改写原因；两轮无增益或预算耗尽停止。
 - 子 Agent 预算独立于文本估算：`maxChildSpawns`、`maxConcurrentChildren`、`maxChildTokens`；派发前预留，结算后累计上报用量，缺失记为未知而不是 0。
+- 三个子角色由 `tender-searcher` / `tender-extractor` / `tender-reviewer` preset 承载；preset 内挂载 `dsh-tender-intelligence` 的 `mode` 守卫，使用 `ctx.tools.restrict` + `ctx.tools.guard` allowlist，只允许 `structured_output`。子会话不得拥有文件、shell、网络、再派发或 tender 业务工具。
 - 截止线和硬停使用 `activation.dispose()`；`exec.signal` 只作协作式取消，不能作为唯一手段。
 - 抓取页面先写不可变 RawDocument；只有当前搜索抓取的文档才能提交抽取。
 - 每个非空字段必须带逐字 quote，并校验字段值与 quote 一致。
 - 聚合站只作线索，不能成为已验证事实；新网站只能进入 SourceCandidate。
 - 预算耗尽、访问失败、零结果和零新增分别报告，不得互相冒充。
+
+## 交付物与覆盖
+
+- `deliverables` 是交付物头，`deliverable_versions` 追加正文版本，`deliverable_refs` 保存版本引用的项目/公告/标包/来源/运行。
+- 保存交付物执行 `client_ready` 预检：引用存在、引用范围有 `verified_quote`/`quote_verified` 证据、无 open 复核；`requireVerifiedHuman` 时还要求 `identity_assurance=verified_human`。
+- 预检通过只代表覆盖和证据门禁通过，不代表业务结论正确；Agent 只能保存草稿，不能发布。
+- `coverage`（CLI / `tender_coverage` / 页面）输出运行、来源、业务对象、证据、复核、Agent 派发、字段缺口和失败分类；准确率固定 `not_evaluated`，成本无账单依据时 `unknown/null`。
+- 缺口是补证输入，不得用“无结果”掩盖失败或未覆盖。
 
 ## 评估
 

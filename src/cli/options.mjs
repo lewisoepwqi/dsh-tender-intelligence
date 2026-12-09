@@ -6,7 +6,7 @@ export function parseOptions(argv) {
     else if (value.includes('=')) {
       const [key, ...rest] = value.slice(2).split('=')
       result[key] = rest.join('=')
-    } else if (['online', 'help'].includes(value.slice(2))) result[value.slice(2)] = true
+    } else if (['online', 'help', 'require-verified-human'].includes(value.slice(2))) result[value.slice(2)] = true
     else result[value.slice(2)] = argv[++index]
   }
   return result

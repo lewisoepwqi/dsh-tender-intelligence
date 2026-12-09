@@ -96,8 +96,11 @@ test('the plugin bundle patch contributes four presets and leaves shipped preset
   const leadPlugins = byId.get('preset-tender-lead').config.plugins.map(plugin => plugin.id)
   assert.ok(leadPlugins.includes('persona') && leadPlugins.includes('tool-skill'))
   assert.equal(leadPlugins.includes('tool-bash'), false)
-  for (const rowId of ['preset-tender-searcher', 'preset-tender-extractor', 'preset-tender-reviewer']) {
-    assert.deepEqual(byId.get(rowId).config.plugins.map(plugin => plugin.id), ['persona'])
+  for (const [rowId, mode] of [['preset-tender-searcher', 'searcher'], ['preset-tender-extractor', 'extractor'], ['preset-tender-reviewer', 'reviewer']]) {
+    const plugins = byId.get(rowId).config.plugins
+    assert.deepEqual(plugins.map(plugin => plugin.id), ['persona', `tender-${mode}-guard`])
+    assert.equal(plugins[1].name, 'dsh-tender-intelligence')
+    assert.equal(plugins[1].config.mode, mode)
   }
   const skill = await readFile(join(root, 'src/plugin/skill.md'), 'utf8')
   assert.ok(skill.includes('tender_run_query'))
@@ -129,12 +132,19 @@ test('the companion search route creates sessions with the tender-lead preset', 
   })
   try {
     const route = routes.get('/api/tender/companion/agent-search/run')
-    const body = JSON.stringify({ actor: 'tester', mode: 'discovery' })
-    const req = { method: 'POST', headers: { 'content-type': 'application/json', 'x-dsh-tender-request': '1' }, async *[Symbol.asyncIterator]() { yield body } }
+    const body = JSON.stringify({ actor: 'tester', mode: 'discovery', requestKey: 'web-test-0001' })
+    const makeRequest = () => ({ method: 'POST', headers: { 'content-type': 'application/json', 'x-dsh-tender-request': '1' }, async *[Symbol.asyncIterator]() { yield body } })
     const res = responseRecorder()
-    await route.handler(req, res)
+    await route.handler(makeRequest(), res)
     assert.equal(res.status, 200)
     assert.equal(created.length, 1)
     assert.equal(created[0].agentPreset, 'tender-lead')
+    assert.equal(res.body.value.status, 'queued')
+    const replay = responseRecorder()
+    await route.handler(makeRequest(), replay)
+    assert.equal(replay.status, 200)
+    assert.equal(created.length, 1)
+    assert.equal(replay.body.value.searchId, res.body.value.searchId)
+    assert.equal(replay.body.value.idempotent, true)
   } finally { store.close() }
 })

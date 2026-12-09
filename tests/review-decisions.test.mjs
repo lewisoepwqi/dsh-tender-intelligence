@@ -23,9 +23,12 @@ test('human decisions are append-only, attributed and update review status', asy
   const dir = await mkdtemp(join(tmpdir(), 'ti-decision-'))
   const store = reviewStore(dir)
   try {
-    const first = recordHumanDecision({ store, reviewItemId: 'review_one', decision: 'resolve', decidedBy: 'reviewer-a', rationale: 'Checked original notice.' })
+    const first = recordHumanDecision({ store, reviewItemId: 'review_one', decision: 'resolve', decidedBy: 'reviewer-a', rationale: 'Checked original notice.', channel: 'web_ui', identityAssurance: 'agent_capable_channel', authMethod: 'session_principal', sessionPrincipal: 'owner' })
     assert.equal(first.origin, 'human')
     assert.equal(first.decidedBy, 'reviewer-a')
+    assert.equal(first.channel, 'web_ui')
+    assert.equal(first.identityAssurance, 'agent_capable_channel')
+    assert.equal(first.sessionPrincipal, 'owner')
     assert.equal(store.get('review_items', 'id', 'review_one').status, 'resolved')
     const second = recordHumanDecision({ store, reviewItemId: 'review_one', decision: 'reopen', decidedBy: 'reviewer-b', rationale: 'New evidence needs review.', supersedesId: first.id })
     assert.equal(second.supersedesId, first.id)
@@ -49,6 +52,9 @@ test('the CLI records an explicit human decision without exposing a DSH agent to
   ])
   const decision = JSON.parse(stdout)
   assert.equal(decision.origin, 'human')
+  assert.equal(decision.channel, 'cli_command')
+  assert.equal(decision.identityAssurance, 'agent_capable_channel')
+  assert.equal(decision.authMethod, 'non_interactive')
   assert.equal(decision.decidedBy, 'cli-reviewer')
   const reopened = openStore(join(dir, 'intelligence.sqlite'), join(dir, 'snapshots'))
   try {
@@ -72,6 +78,41 @@ test('human decisions require an actor, rationale and valid supersedes reference
       VALUES ('review_two','test','lot','lot_two','test','{}','open',?,?)`).run(new Date().toISOString(), new Date().toISOString())
     assert.throws(() => recordHumanDecision({ store, reviewItemId: 'review_two', decision: 'reopen', decidedBy: 'b', rationale: 'x', supersedesId: first.id }), /SUPERSEDES_REVIEW_ITEM_MISMATCH/)
     assert.equal(store.count('review_decisions'), 1)
+  } finally {
+    store.close()
+  }
+})
+
+test('only the local TTY channel can claim verified_human', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ti-decision-channel-'))
+  const store = reviewStore(dir)
+  try {
+    const base = { store, reviewItemId: 'review_one', decision: 'resolve', decidedBy: 'reviewer', rationale: 'Checked.' }
+    assert.throws(
+      () => recordHumanDecision({ ...base, channel: 'web_ui', identityAssurance: 'verified_human', authMethod: 'session_principal', sessionPrincipal: 'owner' }),
+      /HUMAN_CHANNEL_REQUIRED/,
+    )
+    assert.throws(
+      () => recordHumanDecision({ ...base, channel: 'cli_command', identityAssurance: 'verified_human', authMethod: 'session_principal', sessionPrincipal: 'owner' }),
+      /HUMAN_AUTH_METHOD_REQUIRED/,
+    )
+    assert.throws(
+      () => recordHumanDecision({ ...base, channel: 'agent_tool', identityAssurance: 'unverified' }),
+      /AGENT_HUMAN_DECISION_FORBIDDEN/,
+    )
+    const verified = recordHumanDecision({
+      ...base,
+      channel: 'cli_command',
+      identityAssurance: 'verified_human',
+      authMethod: 'local_operator',
+      sessionPrincipal: 'local-user',
+    })
+    assert.equal(verified.identityAssurance, 'verified_human')
+    const row = store.db.prepare('SELECT * FROM review_decisions WHERE id=?').get(verified.id)
+    assert.equal(row.channel, 'cli_command')
+    assert.equal(row.identity_assurance, 'verified_human')
+    assert.equal(row.auth_method, 'local_operator')
+    assert.equal(row.session_principal, 'local-user')
   } finally {
     store.close()
   }

@@ -149,6 +149,19 @@ test('project merge, split, tracking and export use guarded non-destructive APIs
   assert.ok(source.includes('URL.revokeObjectURL(url)'))
 })
 
+test('the deliverables tab exposes coverage, client-ready checks and versioned saves', () => {
+  const source = readFileSync(new URL('../src/client/client.js', import.meta.url), 'utf8')
+  assert.ok(source.includes('function DeliverablesPanel'))
+  assert.ok(source.includes("tab === 'deliverables' ? 'active' : ''"))
+  assert.ok(source.includes("switchTab('deliverables')"))
+  assert.ok(source.includes("api('coverage')"))
+  assert.ok(source.includes("api('deliverables')"))
+  assert.ok(source.includes("api('deliverables/save'"))
+  assert.ok(source.includes('requireVerifiedHuman'))
+  assert.ok(source.includes('not_evaluated'))
+  assert.ok(source.includes('clientReady'))
+})
+
 test('the project library includes theme-aware responsive, loading, error and empty states', () => {
   const source = readFileSync(new URL('../src/client/client.js', import.meta.url), 'utf8')
   assert.ok(source.includes('.filter-grid'))

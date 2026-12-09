@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 9
 
 export const SCHEMA_V1_SQL = `
 CREATE TABLE IF NOT EXISTS sources (
@@ -400,6 +400,57 @@ CREATE TABLE IF NOT EXISTS agent_search_delegations (
 CREATE INDEX IF NOT EXISTS agent_search_delegations_search_idx ON agent_search_delegations(search_id, started_at);
 `
 
+export const SCHEMA_V7_SQL = `
+ALTER TABLE review_decisions ADD COLUMN channel TEXT NOT NULL DEFAULT 'unknown';
+ALTER TABLE review_decisions ADD COLUMN identity_assurance TEXT NOT NULL DEFAULT 'unverified';
+ALTER TABLE review_decisions ADD COLUMN auth_method TEXT;
+ALTER TABLE review_decisions ADD COLUMN session_principal TEXT;
+CREATE INDEX IF NOT EXISTS review_decisions_item_assurance_idx ON review_decisions(review_item_id, identity_assurance);
+`
+
+export const SCHEMA_V8_SQL = `
+ALTER TABLE agent_search_runs ADD COLUMN request_key TEXT;
+ALTER TABLE agent_search_runs ADD COLUMN request_json TEXT;
+ALTER TABLE agent_search_runs ADD COLUMN receipt_json TEXT;
+ALTER TABLE agent_search_runs ADD COLUMN session_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS agent_search_runs_request_key_idx ON agent_search_runs(request_key) WHERE request_key IS NOT NULL;
+`
+
+export const SCHEMA_V9_SQL = `
+CREATE TABLE IF NOT EXISTS deliverables (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'brief',
+  status TEXT NOT NULL DEFAULT 'draft',
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deliverable_versions (
+  deliverable_id TEXT NOT NULL REFERENCES deliverables(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  content_md TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  client_ready INTEGER NOT NULL DEFAULT 0,
+  check_json TEXT NOT NULL DEFAULT '{}',
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (deliverable_id, version)
+);
+CREATE TABLE IF NOT EXISTS deliverable_refs (
+  deliverable_id TEXT NOT NULL REFERENCES deliverables(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'included',
+  evidence_required INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (deliverable_id, version, entity_type, entity_id)
+);
+CREATE INDEX IF NOT EXISTS deliverable_refs_entity_idx ON deliverable_refs(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS deliverable_versions_ready_idx ON deliverable_versions(deliverable_id, client_ready);
+`
+
 export const MIGRATIONS = [
   { version: 1, name: 'baseline', sql: SCHEMA_V1_SQL },
   { version: 2, name: 'leases-recovery-and-human-decisions', sql: SCHEMA_V2_SQL },
@@ -407,4 +458,7 @@ export const MIGRATIONS = [
   { version: 4, name: 'project-lifecycle-and-search', sql: SCHEMA_V4_SQL },
   { version: 5, name: 'agent-search-budget-and-trace', sql: SCHEMA_V5_SQL },
   { version: 6, name: 'agent-search-delegations', sql: SCHEMA_V6_SQL },
+  { version: 7, name: 'human-decision-channel', sql: SCHEMA_V7_SQL },
+  { version: 8, name: 'agent-search-request-key', sql: SCHEMA_V8_SQL },
+  { version: 9, name: 'deliverables', sql: SCHEMA_V9_SQL },
 ]

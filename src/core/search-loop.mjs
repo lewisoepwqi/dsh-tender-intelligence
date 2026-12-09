@@ -67,20 +67,44 @@ export function resolveAgentBudget(config, requested = {}) {
   return budgetFor(config, requested)
 }
 
-export function startAgentSearch({ store, config, actor, profileIds = [], projectId = null, sourceIds = [], budget = {}, mode = 'discovery' }) {
+function normalizeRequestKey(value) {
+  if (value == null) return null
+  const key = String(value).trim()
+  if (!key) return null
+  if (key.length < 8 || key.length > 200) throw fail('AGENT_SEARCH_REQUEST_KEY_INVALID', 'requestKey must be 8..200 characters')
+  return key
+}
+
+function planFromRow(row) {
+  let payload = {}
+  try { payload = JSON.parse(row.request_json ?? '{}') } catch { payload = {} }
+  return {
+    ...payload,
+    searchId: row.search_id,
+    runId: row.collection_run_id,
+    status: row.status,
+    requestKey: row.request_key ?? null,
+    sessionId: row.session_id ?? null,
+    receipt: row.receipt_json ? JSON.parse(row.receipt_json) : null,
+    idempotent: true,
+  }
+}
+
+export function startAgentSearch({ store, config, actor, profileIds = [], projectId = null, sourceIds = [], budget = {}, mode = 'discovery', requestKey = null }) {
   if (!actor?.trim()) throw fail('ACTOR_REQUIRED', 'actor is required')
   if (!['discovery', 'tracking', 'project'].includes(mode)) throw fail('AGENT_SEARCH_MODE_INVALID', mode)
+  const normalizedKey = normalizeRequestKey(requestKey)
+  if (normalizedKey) {
+    const existing = store.db.prepare('SELECT * FROM agent_search_runs WHERE request_key=?').get(normalizedKey)
+    if (existing) return planFromRow(existing)
+  }
   const sources = enabledSources(config, sourceIds)
   if (!sources.length) throw fail('AGENT_SEARCH_NO_SOURCES', 'no enabled and approved sources')
   const profiles = config.targetProfiles.profiles.filter(profile => profile.enabled !== false && (!profileIds.length || profileIds.includes(profile.id)))
   if (!profiles.length) throw fail('AGENT_SEARCH_NO_PROFILES', 'no enabled target profiles')
   if (projectId && !store.db.prepare('SELECT id FROM projects WHERE id=?').get(projectId)) throw fail('PROJECT_NOT_FOUND', projectId)
   const resolvedBudget = budgetFor(config, budget)
-  const { runId } = store.startRun({ taskId: `agent-search-${mode}`, configHash: config.configHash })
-  const searchId = makeId('search', runId)
   const timestamp = nowIso()
-  store.db.prepare(`INSERT INTO agent_search_runs(search_id,collection_run_id,status,budget_json,spent_json,trace_json,created_at,updated_at)
-    VALUES (?,?,'running',?,?,?,?,?)`).run(searchId, runId, JSON.stringify(resolvedBudget), JSON.stringify(normalizeSpent({ searchRequests: 0, detailFetches: 0, iterations: 0, tokensEstimated: 0, startedAt: timestamp })), '[]', timestamp, timestamp)
   const trackingItems = projectId ? [] : store.db.prepare(`SELECT q.lot_id,q.priority,q.next_expected_at,p.id AS project_id,p.project_name,p.project_number,l.current_stage
     FROM tracking_queue q JOIN lots l ON l.id=q.lot_id JOIN procurement_rounds r ON r.id=l.round_id JOIN projects p ON p.id=r.project_id
     WHERE q.status='active' AND p.merge_into_id IS NULL ORDER BY q.next_expected_at ASC,q.priority DESC LIMIT 10`).all()
@@ -92,8 +116,33 @@ export function startAgentSearch({ store, config, actor, profileIds = [], projec
   })() : []
   const profileQueries = profiles.flatMap(profile => (profile.positiveTerms ?? []).slice(0, 5))
   const queries = [...new Set([...projectQueries, ...trackingQueries, ...profileQueries])].slice(0, resolvedBudget.maxSearchRequests)
+  const plan = {
+    mode,
+    actor,
+    projectId,
+    budget: resolvedBudget,
+    sources: sources.map(source => ({ id: source.id, name: source.name, role: source.role ?? (source.originalPublisher === false ? 'aggregator' : 'original_publisher'), adapter: source.adapter })),
+    profiles: profiles.map(profile => ({ id: profile.id, name: profile.name })),
+    trackingItems,
+    queries,
+    nextAction: 'Call tender_search_source with a query and reason; revise only within budget.',
+  }
+  let run
+  try {
+    run = store.startRun({ taskId: `agent-search-${mode}`, configHash: config.configHash })
+  } catch (error) {
+    if (error.code === 'TASK_LOCKED' && normalizedKey) {
+      const existing = store.db.prepare('SELECT * FROM agent_search_runs WHERE request_key=?').get(normalizedKey)
+      if (existing) return planFromRow(existing)
+    }
+    throw error
+  }
+  const { runId } = run
+  const searchId = makeId('search', runId)
+  store.db.prepare(`INSERT INTO agent_search_runs(search_id,collection_run_id,status,budget_json,spent_json,trace_json,request_key,request_json,created_at,updated_at)
+    VALUES (?,?,'running',?,?,?,?,?,?,?)`).run(searchId, runId, JSON.stringify(resolvedBudget), JSON.stringify(normalizeSpent({ searchRequests: 0, detailFetches: 0, iterations: 0, tokensEstimated: 0, startedAt: timestamp })), '[]', normalizedKey, JSON.stringify(plan), timestamp, timestamp)
   trace(store, searchId, { action: 'plan', mode, actor, profileIds: profiles.map(profile => profile.id), projectId, trackingItems: trackingItems.length, queries })
-  return { searchId, runId, mode, budget: resolvedBudget, sources: sources.map(source => ({ id: source.id, name: source.name, role: source.role ?? (source.originalPublisher === false ? 'aggregator' : 'original_publisher'), adapter: source.adapter })), profiles: profiles.map(profile => ({ id: profile.id, name: profile.name })), trackingItems, queries, nextAction: 'Call tender_search_source with a query and reason; revise only within budget.' }
+  return { ...plan, searchId, runId, status: 'running', requestKey: normalizedKey, sessionId: null, receipt: null, idempotent: false }
 }
 
 function genericCandidates(html, baseUrl, query) {
@@ -324,18 +373,19 @@ export function finishAgentSearch({ store, searchId, status = 'completed', reaso
   if (!['completed', 'completed_with_errors', 'failed', 'interrupted'].includes(status)) throw fail('AGENT_SEARCH_STATUS_INVALID', status)
   const spent = normalizeSpent(JSON.parse(row.spent_json))
   const traceEntries = JSON.parse(row.trace_json)
+  const timestamp = nowIso()
   const summary = { status, reason, searchRequests: spent.searchRequests, detailFetches: spent.detailFetches, iterations: spent.iterations, tokensEstimated: spent.tokensEstimated, childSpawns: spent.childSpawns, childTokensReported: spent.childTokensReported, trace: traceEntries }
+  const receipt = { ...summary, searchId, runId: row.collection_run_id, requestKey: row.request_key ?? null, finishedAt: timestamp }
   store.transaction(() => {
-    const timestamp = nowIso()
     const run = store.db.prepare('SELECT started_at FROM collection_runs WHERE run_id=?').get(row.collection_run_id)
     const durationMs = run ? Math.max(0, Date.parse(timestamp) - Date.parse(run.started_at)) : null
-    store.db.prepare('UPDATE agent_search_runs SET status=?,updated_at=? WHERE search_id=?').run(status, timestamp, searchId)
+    store.db.prepare('UPDATE agent_search_runs SET status=?,updated_at=?,receipt_json=? WHERE search_id=?').run(status, timestamp, JSON.stringify(receipt), searchId)
     store.db.prepare("UPDATE agent_search_delegations SET status='interrupted', finished_at=? WHERE search_id=? AND status='running'").run(timestamp, searchId)
     store.db.prepare('UPDATE collection_runs SET status=?,finished_at=?,heartbeat_at=?,summary_json=?,error_json=?,metrics_json=? WHERE run_id=?')
       .run(status, timestamp, timestamp, JSON.stringify(summary), '[]', JSON.stringify({ durationMs, mode: 'agent_search', ...spent, costCny: null, tokenBasis: 'estimated_from_text_length_not_billing' }), row.collection_run_id)
     store.db.prepare('DELETE FROM task_leases WHERE run_id=?').run(row.collection_run_id)
   })
-  return { searchId, runId: row.collection_run_id, ...summary }
+  return { searchId, runId: row.collection_run_id, ...summary, requestKey: row.request_key ?? null, receipt }
 }
 
 export function proposeAgentSource({ store, name, url, evidence, role = 'aggregator' }) {
@@ -362,7 +412,9 @@ export function getAgentSearchStatus({ store, searchId }) {
   if (!row) throw fail('AGENT_SEARCH_NOT_FOUND', searchId)
   const traceEntries = JSON.parse(row.trace_json)
   const plan = traceEntries.find(entry => entry.action === 'plan') ?? null
-  return { searchId, runId: row.collection_run_id, status: row.status, mode: plan?.mode ?? null, projectId: plan?.projectId ?? null, profileIds: plan?.profileIds ?? [], queries: plan?.queries ?? [], trackingItems: plan?.trackingItems ?? 0, budget: JSON.parse(row.budget_json), spent: normalizeSpent(JSON.parse(row.spent_json)), trace: traceEntries, delegations: delegationSummary(store, searchId) }
+  let receipt = null
+  try { receipt = row.receipt_json ? JSON.parse(row.receipt_json) : null } catch { receipt = null }
+  return { searchId, runId: row.collection_run_id, status: row.status, requestKey: row.request_key ?? null, sessionId: row.session_id ?? null, receipt, mode: plan?.mode ?? null, projectId: plan?.projectId ?? null, profileIds: plan?.profileIds ?? [], queries: plan?.queries ?? [], trackingItems: plan?.trackingItems ?? 0, budget: JSON.parse(row.budget_json), spent: normalizeSpent(JSON.parse(row.spent_json)), trace: traceEntries, delegations: delegationSummary(store, searchId) }
 }
 
 function delegationSummary(store, searchId) {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-tender-intelligence",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "description": "Evidence-bound, source-centric tender and procurement intelligence for DeepSeek Harness.",
@@ -20,15 +20,19 @@
     "fixtures/public/",
     "eval/",
     "deploy/",
-    "docs/",
+    "docs/README.md",
+    "docs/INSTALL.md",
+    "docs/architecture/domain-model.md",
+    "docs/maintenance.md",
+    "spec/",
     "tools/verify-package.mjs",
+    "tools/verify-spec.mjs",
+    "tools/legacy_excel.py",
     "cordis.patch.yml",
+    "cordis.registry.patch.yml",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE",
-    "AGENTS.md",
-    "CLAUDE.md",
-    "tools/legacy_excel.py"
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
@@ -49,7 +53,11 @@
     "test": "node --test tests/*.test.mjs tests/integration/*.test.mjs",
     "test:unit": "node --test tests/*.test.mjs",
     "test:integration": "node --test tests/integration/*.test.mjs",
-    "check": "npm test && node --check src/plugin/index.mjs && node --check src/cli/main.mjs && node tools/verify-package.mjs"
+    "probes": "node --test tests/probes/*.test.mjs",
+    "verify:spec": "node tools/verify-spec.mjs",
+    "verify:package": "node tools/verify-package.mjs",
+    "check": "npm test && npm run probes && npm run verify:spec && node --check src/plugin/index.mjs && node --check src/cli/main.mjs && npm run verify:package",
+    "pack:release": "npm run check && npm pack --pack-destination dist"
   },
   "dependencies": {
     "cheerio": "1.2.0",

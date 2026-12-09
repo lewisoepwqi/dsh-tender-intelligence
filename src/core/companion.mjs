@@ -168,6 +168,28 @@ export async function runCompanionTask({ store, config, configStoreDir, packageR
   }
 }
 
-export function decideCompanionReview({ store, reviewItemId, decision, decidedBy, rationale, supersedesId = null }) {
-  return recordHumanDecision({ store, reviewItemId, decision, decidedBy, rationale, supersedesId })
+export function decideCompanionReview({
+  store,
+  reviewItemId,
+  decision,
+  decidedBy,
+  rationale,
+  supersedesId = null,
+  channel = 'web_ui',
+  identityAssurance = 'agent_capable_channel',
+  authMethod = 'session_principal',
+  sessionPrincipal = null,
+}) {
+  return recordHumanDecision({
+    store,
+    reviewItemId,
+    decision,
+    decidedBy,
+    rationale,
+    supersedesId,
+    channel,
+    identityAssurance,
+    authMethod,
+    sessionPrincipal,
+  })
 }

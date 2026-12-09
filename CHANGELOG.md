@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0（2026-12-09）
+
+### 新增
+
+- 子 Agent 角色隔离：`tender-searcher` / `tender-extractor` / `tender-reviewer` 通过 `mode` 守卫和 `ctx.tools.guard` allowlist 只允许 `structured_output`；插件入口的 `skills` 改为可选注入。
+- 人工决策通道：页面写 `web_ui` + `agent_capable_channel`；本地 TTY + 确认码写 `cli_command` + `verified_human`；Agent 通道被拒绝。
+- Agent 检索 `requestKey` 幂等：相同 key 返回已有运行，完成/失败写回执；页面重试复用同一 key。
+- 交付物与覆盖：`deliverables` / `deliverable_versions` / `deliverable_refs`，`client_ready` 预检，`tender_coverage` 工具、CLI、Host API 和页面页签。
+- `cordis.registry.patch.yml`：修复 headless/base profile 缺少 `agentPresets` 的安装问题。
+- 轻量可执行规格：`spec/v1/domain.schema.json`、`spec/v1/tools.json` 和 `verify:spec`。
+- 安全探针：YAML alias bomb、超大导入、preview id 穿越、表格公式注入、快照域外主机/超大响应、人工决策 SQL 参数化。
+
+### 变更
+
+- Schema v6 → v9；新增人工决策通道、检索幂等和交付物三组迁移。
+- `npm run check` 增加安全探针、规格检查和真实 `npm pack` 产物校验。
+- 公开包剔除 `AGENTS.md`、`CLAUDE.md`、内部状态/审查/调研文档；增加 `docs/INSTALL.md` 与文档索引。
+
+### 验证
+
+- 自动测试 216 项：212 通过、4 个可选 Excel 集成测试跳过；安全探针 6/6；`verify:spec` 通过；打包 88 个文件。
+- 隔离 headless profile：未加注册表 overlay 时 4 个 preset 等待 `agentPresets`；加 overlay 后不再 pending，仅因临时 profile 无模型凭证停止。
+
 ## 0.1.0
 
 首个通用招投标情报工作台版本。

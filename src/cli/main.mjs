@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { loadConfig } from '../core/config.mjs'
 import { openStore } from '../core/store.mjs'
@@ -11,6 +12,8 @@ import { runOnlineDiscovery } from '../core/online.mjs'
 import { runLegacyExcelImport } from '../core/manual-import.mjs'
 import { exportRunObserved } from '../core/metrics.mjs'
 import { recordHumanDecision } from '../core/review-decisions.mjs'
+import { buildCoverageReport } from '../core/coverage.mjs'
+import { getDeliverable, listDeliverables, saveDeliverable } from '../core/deliverables.mjs'
 import { runEvaluation } from '../core/eval/runner.mjs'
 import {
   approveConfigProposal,
@@ -38,6 +41,23 @@ function print(value) {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
 }
 
+async function localDecisionIdentity() {
+  const principal = process.env.USER ?? process.env.USERNAME ?? 'local-operator'
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    return { channel: 'cli_command', identityAssurance: 'agent_capable_channel', authMethod: 'non_interactive', sessionPrincipal: principal }
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000))
+  process.stdout.write(`本地人工确认码：${code}\n`)
+  const reader = createInterface({ input: process.stdin, output: process.stdout })
+  try {
+    const answer = await reader.question('输入确认码以写入 verified_human 决定：')
+    if (answer.trim() !== code) throw new Error('HUMAN_CONFIRMATION_FAILED')
+  } finally {
+    reader.close()
+  }
+  return { channel: 'cli_command', identityAssurance: 'verified_human', authMethod: 'local_operator', sessionPrincipal: principal }
+}
+
 async function canonicalFromWorkbook(task, args, dataDir) {
   if (args.canonical) return resolve(args.canonical)
   const python = args.python ?? process.env.TI_PYTHON ?? 'python3'
@@ -56,10 +76,14 @@ async function main() {
         'dsh-tender-intelligence run --task ID [--online] [--canonical PATH] [--config-dir PATH] [--data-dir PATH] [--output-dir PATH]',
         'dsh-tender-intelligence export --run-id ID [--output-dir PATH]',
         'dsh-tender-intelligence status [--data-dir PATH]',
+        'dsh-tender-intelligence coverage [--run-id ID] [--data-dir PATH]',
+        'dsh-tender-intelligence deliverables [--limit N] [--data-dir PATH]',
+        'dsh-tender-intelligence deliverable-save --title TEXT --file PATH --refs project:ID,notice:ID --created-by NAME [--kind brief] [--deliverable-id ID] [--expected-version N] [--require-verified-human] [--data-dir PATH]',
+        'dsh-tender-intelligence deliverable-get --deliverable-id ID [--version N] [--data-dir PATH]',
         'dsh-tender-intelligence reviews [--limit N] [--data-dir PATH]',
         'dsh-tender-intelligence configure [--store PATH] [--from CONFIG_DIR] [--data-dir PATH]',
         'dsh-tender-intelligence config current|versions|approve|rollback [--store PATH]',
-        'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen|confirm_relevant|not_relevant|information_issue --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]',
+        'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen|confirm_relevant|not_relevant|information_issue --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]  # 交互式 TTY 会要求输入确认码，写入 verified_human',
         'dsh-tender-intelligence eval run --dataset PATH [--split dev|holdout] [--mode replay|discovery|trace] [--out PATH] [--config-dir PATH]',
         'dsh-tender-intelligence sources [--config-dir PATH]',
       ],
@@ -149,6 +173,38 @@ async function main() {
       })
       return
     }
+    if (command === 'coverage') {
+      print(buildCoverageReport({ store, config, runId: args['run-id'] ?? null }))
+      return
+    }
+    if (command === 'deliverables') {
+      print(listDeliverables({ store, limit: Number(args.limit ?? 20) }))
+      return
+    }
+    if (command === 'deliverable-save') {
+      for (const key of ['title', 'file', 'refs', 'created-by']) {
+        if (!args[key]) throw new Error(`MISSING_ARGUMENT: --${key}`)
+      }
+      const contentMd = await readFile(resolve(args.file), 'utf8')
+      const refs = String(args.refs).split(',').map(item => item.trim()).filter(Boolean)
+      print(saveDeliverable({
+        store,
+        deliverableId: args['deliverable-id'] ?? null,
+        title: args.title,
+        kind: args.kind ?? 'brief',
+        contentMd,
+        refs,
+        createdBy: args['created-by'],
+        expectedVersion: args['expected-version'] == null ? null : Number(args['expected-version']),
+        requireVerifiedHuman: args['require-verified-human'] === true,
+      }))
+      return
+    }
+    if (command === 'deliverable-get') {
+      if (!args['deliverable-id']) throw new Error('MISSING_ARGUMENT: --deliverable-id')
+      print(getDeliverable({ store, deliverableId: args['deliverable-id'], version: args.version ?? null }))
+      return
+    }
     if (command === 'reviews') {
       const limit = Math.min(100, Math.max(1, Number(args.limit ?? 20)))
       print(store.db.prepare("SELECT * FROM review_items WHERE status='open' ORDER BY created_at DESC LIMIT ?").all(limit).map(item => ({ ...item, details: JSON.parse(item.details_json), details_json: undefined })))
@@ -158,7 +214,8 @@ async function main() {
       for (const key of ['review-item', 'decision', 'decided-by', 'rationale']) {
         if (!args[key]) throw new Error(`MISSING_ARGUMENT: --${key}`)
       }
-      print(recordHumanDecision({ store, reviewItemId: args['review-item'], decision: args.decision, decidedBy: args['decided-by'], rationale: args.rationale, supersedesId: args.supersedes ?? null }))
+      const identity = await localDecisionIdentity()
+      print(recordHumanDecision({ store, reviewItemId: args['review-item'], decision: args.decision, decidedBy: args['decided-by'], rationale: args.rationale, supersedesId: args.supersedes ?? null, ...identity }))
       return
     }
     if (command === 'export') {

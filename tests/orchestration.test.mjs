@@ -58,9 +58,13 @@ function fakeDispatch(outcomes = [], log = { calls: [], inFlight: 0, maxInFlight
 
 const delegationRow = (store, delegationId) => store.db.prepare('SELECT * FROM agent_search_delegations WHERE delegation_id=?').get(delegationId)
 
-test('schema is version 6 and ships a v6 migration', () => {
-  assert.equal(SCHEMA_VERSION, 6)
-  assert.equal(MIGRATIONS.at(-1).version, 6)
+test('schema is version 9 and ships the human-channel, request-key and deliverable migrations', () => {
+  assert.equal(SCHEMA_VERSION, 9)
+  assert.equal(MIGRATIONS.at(-1).version, 9)
+  assert.match(MIGRATIONS.at(-1).sql, /deliverable_versions/)
+  assert.match(MIGRATIONS.at(-2).sql, /request_key/)
+  assert.match(MIGRATIONS.at(-3).sql, /identity_assurance/)
+  assert.deepEqual(MIGRATIONS.at(-3).sql.match(/ADD COLUMN (channel|identity_assurance|auth_method|session_principal)/g)?.length, 4)
 })
 
 test('child budget keys resolve with defaults and hard limits, and the save API accepts them', async () => {
@@ -214,7 +218,7 @@ test('an expired search refuses new delegations even when budget remains', async
   } finally { store.close() }
 })
 
-test('a v5 database migrates to v6 with a backup and keeps old search rows readable', async () => {
+test('a v5 database migrates to the current schema with a backup and keeps old search rows readable', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ti-v6-migrate-'))
   const dbPath = join(dir, 'intelligence.sqlite')
   const v5Migrations = MIGRATIONS.filter(migration => migration.version <= 5)
@@ -227,8 +231,10 @@ test('a v5 database migrates to v6 with a backup and keeps old search rows reada
 
   const store = openStore(dbPath, join(dir, 'snapshots'))
   try {
-    assert.equal(store.db.prepare('PRAGMA user_version').get().user_version, 6)
+    assert.equal(store.db.prepare('PRAGMA user_version').get().user_version, SCHEMA_VERSION)
     assert.ok(store.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_search_delegations'").get())
+    const decisionColumns = store.db.prepare('PRAGMA table_info(review_decisions)').all().map(row => row.name)
+    assert.ok(decisionColumns.includes('channel') && decisionColumns.includes('identity_assurance') && decisionColumns.includes('auth_method') && decisionColumns.includes('session_principal'))
     const backups = (await readdir(dir)).filter(name => name.startsWith('intelligence.sqlite.bak-v5-'))
     assert.equal(backups.length, 1)
     const backup = new DatabaseSync(join(dir, backups[0]))
@@ -236,7 +242,7 @@ test('a v5 database migrates to v6 with a backup and keeps old search rows reada
     const row = store.db.prepare('SELECT * FROM agent_search_runs WHERE search_id=?').get('search-old')
     assert.equal(JSON.parse(row.spent_json).searchRequests, 1)
     assert.equal(store.migration.from, 5)
-    assert.deepEqual(store.migration.applied, [6])
+    assert.deepEqual(store.migration.applied, [6, 7, 8, 9])
   } finally { store.close() }
 })
 

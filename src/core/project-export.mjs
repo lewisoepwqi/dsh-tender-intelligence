@@ -16,7 +16,7 @@ function wan(money) {
   return { raw: money.raw, unit: '万元', status: 'reported', normalizedWan: String(value), normalizedCny: money.normalizedCny }
 }
 
-function safeText(value) {
+export function sanitizeSpreadsheetText(value) {
   if (typeof value !== 'string') return value
   return /^[\s]*[=+\-@]/.test(value) ? `'${value}` : value
 }
@@ -24,7 +24,7 @@ function safeText(value) {
 function safeData(value) {
   if (Array.isArray(value)) return value.map(safeData)
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, safeData(item)]))
-  return safeText(value)
+  return sanitizeSpreadsheetText(value)
 }
 
 function excelRecords(detail, owner) {
@@ -51,7 +51,7 @@ function excelRecords(detail, owner) {
 
 function csvCell(value) {
   if (value == null) return ''
-  const text = safeText(String(value))
+  const text = sanitizeSpreadsheetText(String(value))
   return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 

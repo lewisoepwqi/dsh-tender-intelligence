@@ -69,7 +69,7 @@ test('DSH source and review tool outputs are lossless JSON when optional fields 
   assert.deepEqual(reviews.items[0].details, {})
 })
 
-test('all six DSH tools render lossless JSON and no tool can write human decisions', async () => {
+test('all DSH tools render lossless JSON and no tool can write human decisions', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ti-plugin-all-output-'))
   const configDir = join(dir, 'config')
   const dataDir = join(dir, 'data')
@@ -85,7 +85,11 @@ test('all six DSH tools render lossless JSON and no tool can write human decisio
 
   const { tools } = pluginHarness(dataDir, configDir)
   assert.deepEqual([...tools.keys()].sort(), [
-    'tender_fetch_page', 'tender_import_snapshot', 'tender_propose_profile', 'tender_propose_source', 'tender_review_list', 'tender_run', 'tender_run_query', 'tender_search_finish', 'tender_search_source', 'tender_search_start', 'tender_search_status', 'tender_semantic_review', 'tender_sources', 'tender_status', 'tender_submit_extraction', 'tender_track_queue',
+    'tender_coverage', 'tender_deliverable_get', 'tender_deliverable_list', 'tender_deliverable_save',
+    'tender_fetch_page', 'tender_import_snapshot', 'tender_propose_profile', 'tender_propose_source',
+    'tender_review_list', 'tender_run', 'tender_run_query', 'tender_search_finish', 'tender_search_source',
+    'tender_search_start', 'tender_search_status', 'tender_semantic_review', 'tender_sources',
+    'tender_status', 'tender_submit_extraction', 'tender_track_queue',
   ])
   assert.equal(tools.get('tender_fetch_page').parameters.required.includes('searchId'), true)
   assert.equal(tools.get('tender_submit_extraction').parameters.required.includes('rawDocumentId'), true)
@@ -103,6 +107,8 @@ test('all six DSH tools render lossless JSON and no tool can write human decisio
   await verify('tender_sources', {})
   await verify('tender_status', {})
   await verify('tender_run', { taskId: 'public-fixture-smoke' })
+  await verify('tender_coverage', {})
+  await verify('tender_deliverable_list', {})
 
   const manifest = JSON.parse(await readFile(join(root, 'fixtures/public/manifest.json'), 'utf8'))
   const item = manifest.items.find(entry => entry.snapshotPath?.endsWith('ccgp-award-example.html'))
@@ -115,12 +121,21 @@ test('all six DSH tools render lossless JSON and no tool can write human decisio
 
   const store = openStore(join(dataDir, 'intelligence.sqlite'), join(dataDir, 'snapshots'))
   let lot
+  let project
   try {
     lot = store.db.prepare("SELECT * FROM lots WHERE lot_name='钳工实训基地建设(二次)'").get()
+    project = store.db.prepare('SELECT id FROM projects LIMIT 1').get()
   } finally {
     store.close()
   }
   assert.ok(lot)
+  const saved = await verify('tender_deliverable_save', {
+    title: '工具输出验收简报',
+    kind: 'brief',
+    contentMd: '# 验收\n\n正文。',
+    refs: [`project:${project.id}`],
+  })
+  await verify('tender_deliverable_get', { deliverableId: saved.deliverableId })
   await verify('tender_semantic_review', {
     entityType: 'lot', entityId: lot.id, relevant: false,
     matchedModuleIds: ['professional-services'], matchDegree: 'high',
