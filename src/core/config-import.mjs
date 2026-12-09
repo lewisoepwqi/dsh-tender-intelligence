@@ -14,6 +14,7 @@ export const CONFIG_IMPORT_KINDS = {
 }
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+const MAX_CONFIG_IMPORT_BYTES = 5 * 1024 * 1024
 
 async function readDocuments(configDir) {
   const documents = {}
@@ -48,6 +49,7 @@ export async function previewConfigImport({ configDir, kind, document }) {
   const spec = CONFIG_IMPORT_KINDS[kind]
   if (!spec) throw fail('CONFIG_IMPORT_KIND_INVALID', kind)
   if (typeof document !== 'string' || !document.trim()) throw fail('CONFIG_IMPORT_DOCUMENT_REQUIRED', 'document is required')
+  if (Buffer.byteLength(document, 'utf8') > MAX_CONFIG_IMPORT_BYTES) throw fail('CONFIG_IMPORT_TOO_LARGE', 'YAML import exceeds 5 MB')
   let parsed
   try { parsed = parse(document) } catch (error) { throw fail('CONFIG_IMPORT_YAML_INVALID', error.message) }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw fail('CONFIG_IMPORT_YAML_INVALID', 'document must be an object')

@@ -11,6 +11,8 @@ npm run check
 
 默认结果：200 通过、4 个可选 Excel 集成测试跳过；显式设置 `TI_LEGACY_EXCEL_TEMPLATE`、`TI_LEGACY_MANUAL_WORKBOOK` 和 `TI_PYTHON` 后 204/204 通过，包校验通过。
 
+`npm run probes` 另有 6 项确定性安全负例：YAML alias bomb、超大 YAML/Excel 导入、Excel preview id 路径穿越、表格公式注入、快照导入的域外主机/超大响应、人工决策文本的 SQL 参数化。`npm run check` 会同时执行单元测试、探针和真实打包校验。
+
 覆盖范围：
 
 - 配置校验、版本、审计、冲突检测和回滚。

@@ -1,0 +1,12 @@
+# cordis.registry.patch.yml — 给没有 agentPresets 服务的 profile 补注册表
+#
+# web-app 系 profile（web、web-app 等）自带 @deepseek-ai/dsh-agent-preset-registry，
+# 不要再插入本文件，否则会报 `service "agentPresets" has been registered`。
+#
+# base / headless 等 profile 使用：
+#   dsh --profile <name> --patch /absolute/path/to/cordis.registry.patch.yml "..."
+- insert:
+    - id: agent-preset-registry-tender
+      name: '@deepseek-ai/dsh-agent-preset-registry'
+      config:
+        default: tender-lead

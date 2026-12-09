@@ -8,7 +8,7 @@
 >
 > 已验证 DSH：`0.2.2-rc.5`
 >
-> 状态：P3 四个阶段已完成，尚未发布
+> 状态：`0.2.1` 已在内部验证环境部署；本轮优化尚未发布
 
 ## 主要能力
 
@@ -54,12 +54,16 @@ npm run check
 在隔离 DSH profile 中安装：
 
 ```bash
-export DSH_HOME=/path/to/isolated/dsh-home
-dsh --profile tender --from-default-profile headless --dump-default-config
 dsh plugin --profile tender add /absolute/path/dsh-tender-intelligence
 ```
 
-模型凭证由用户在 DSH 中配置。不要将 API Key、token 或其他凭据写入仓库、配置、快照或日志。
+`headless` / `base` 这类没有 `agentPresets` 服务的 profile，还需要追加注册表 overlay：
+
+```bash
+dsh --profile tender --patch /absolute/path/dsh-tender-intelligence/cordis.registry.patch.yml "..."
+```
+
+完整安装、升级、回滚与故障排查见 [`docs/INSTALL.md`](docs/INSTALL.md)。模型凭证由用户在 DSH 中配置。不要将 API Key、token 或其他凭据写入仓库、配置、快照或日志。
 
 ## 配置
 
@@ -142,7 +146,7 @@ exports/<runId>/
 config-store/
 ```
 
-当前 Schema 为 v5。打开旧库前自动执行 `VACUUM INTO` 备份，逐版本迁移并在失败时回滚。任务租约防止并发，崩溃或过期租约会恢复为 `interrupted`。
+当前 Schema 为 v6。打开旧库前自动执行 `VACUUM INTO` 备份，逐版本迁移并在失败时回滚。任务租约防止并发，崩溃或过期租约会恢复为 `interrupted`。
 
 备份应同时包含 SQLite、快照和配置。详见 `docs/maintenance.md`。
 
@@ -157,11 +161,14 @@ config-store/
 
 ## 文档
 
+- [`docs/README.md`](docs/README.md)：文档入口与阅读顺序
+- [`docs/STATUS.md`](docs/STATUS.md)：当前状态、Schema、限制与发布状态
 - `docs/architecture/domain-model.md`：领域模型
 - `docs/adr/`：架构决策
-- `docs/maintenance.md`：运行、迁移、API 与恢复
+- [`docs/maintenance.md`](docs/maintenance.md)：运行、迁移、API 与恢复
+- [`docs/INSTALL.md`](docs/INSTALL.md)：安装、升级、回滚与故障排查
 - `docs/research/`：DSH 兼容、来源访问、阶段与采购方式调研
-- `docs/VALIDATION.md`：测试与验收口径
+- [`docs/VALIDATION.md`](docs/VALIDATION.md)：测试与验收口径
 - `eval/README.md`：评估框架
 
 ## License
