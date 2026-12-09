@@ -330,12 +330,13 @@ export async function createBusinessScopeProposal({ sourceConfigDir, storeDir, d
   for (const task of tasksDocument.tasks ?? []) {
     if (Array.isArray(task.targetProfiles)) task.targetProfiles = [version]
   }
-  return createConfigProposal({
+  const proposal = await createConfigProposal({
     storeDir,
     documents: { 'target-profiles.yaml': targetDocument, 'tasks.yaml': tasksDocument },
     createdBy: actor,
     summary: summary?.trim() || `业务范围：${description.trim()}；关注：${terms.join('、')}；暂不考虑：${exclusions.join('、') || '无'}`,
   })
+  return { ...proposal, profileId: version }
 }
 
 export async function runConfigWizard({ sourceConfigDir, storeDir, actor, prompt, confirm }) {

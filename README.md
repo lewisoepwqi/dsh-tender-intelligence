@@ -113,7 +113,7 @@ node src/cli/main.mjs eval run --dataset eval/datasets/tender-eval-v1 \
 插件注册以下工具：
 
 - 基础：`tender_sources`、`tender_status`、`tender_run`、`tender_import_snapshot`、`tender_review_list`、`tender_semantic_review`
-- Agent 检索：`tender_search_start`、`tender_search_source`、`tender_run_query`、`tender_fetch_page`、`tender_submit_extraction`、`tender_search_finish`、`tender_search_status`、`tender_track_queue`、`tender_propose_source`
+- Agent 检索：`tender_search_start`、`tender_search_source`、`tender_run_query`、`tender_fetch_page`、`tender_submit_extraction`、`tender_search_finish`、`tender_search_status`、`tender_track_queue`、`tender_propose_source`、`tender_propose_profile`
 
 所有工具输出使用 lossless JSON。Agent 推断不会自动变成人工确认；人工决策通过 CLI 或认证页面写入。
 
@@ -126,6 +126,8 @@ DSH Plugins 页提供五个页签：
 3. 业务画像
 4. 项目库
 5. Agent 检索
+
+来源管理页支持上传已下载的 HTML 原文快照，走与 Agent 相同的来源、域名和大小校验，导入记录标记为人工上传。批量导入支持 YAML 配置（来源、业务画像，预览差异后生成新版本）和标准 Excel 工作簿（预览后导入为未验证历史记录，需要 `TI_PYTHON` 指向带 openpyxl 的解释器）。
 
 Agent 检索任务在 DSH Session 中异步执行。页面显示 `queued` 只表示已进入 Session 收件箱，不代表执行完成；运行状态和 trace 需刷新查看。运行详情同时显示子 Agent 的派发次数、按角色汇总的状态与上报用量；有页面未完成独立复核时会显示提示。
 

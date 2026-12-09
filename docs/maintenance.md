@@ -6,7 +6,7 @@
 - 五类配置均需可读取；`loadConfig` 计算确定性 `configHash`，运行记录保存该哈希。
 - 配置校验覆盖必填、类型、枚举、数值边界、重复 ID 和跨文件引用；未知字段只告警，仍计入配置哈希。
 - `config/examples/` 是可移植示例；私有配置应放在 Git 忽略目录，不要提交。
-- 正式来源、画像和规则由人修改。Agent 只能创建候选或建议。
+- 正式来源、画像和规则由人修改。Agent 只能创建候选或建议；对话中新增画像走 `tender_propose_profile`，生成待批准提案，批准前不生效。
 
 ## 数据布局
 
@@ -16,7 +16,7 @@
 - `snapshots/<sha256>.html|json`：不可变原文，相同内容只保存一次。
 - `exports/<runId>/`：JSONL、CSV、Excel 与 Markdown 输出。
 - `config-store/`：配置版本、提案和审计。
-- `imports/`：可选 canonical JSON。
+- `imports/`：可选 canonical JSON；`imports/uploads/` 保存上传的工作簿，`imports/previews/` 保存 canonical 预览。
 
 不要将唯一副本放在插件目录。备份应同时包含 SQLite（使用 SQLite 在线备份或停止写入后复制，含 WAL 一致性处理）、快照和配置。
 
@@ -60,7 +60,8 @@
 所有路由先调用 `ctx.connection.requestRejection`；POST 还要求 JSON 和 `x-dsh-tender-request: 1`。未认证 401，跨源 403。
 
 - 首次使用：`GET bootstrap`、`POST proposals`、`proposals/approve`、`rollback`、`run`、`decisions`。
-- 来源：`GET sources`；`POST sources/save|sources/archive|sources/convert-candidate|sources/rollback`。
+- 来源：`GET sources`；`POST sources/save|sources/archive|sources/convert-candidate|sources/rollback|sources/import-snapshot`。上传导入与 Agent 工具共用校验链，运行任务记为 `human_snapshot_import`。
+- 批量导入：`POST config-import/preview|config-import/apply`（YAML 来源/画像，预览差异后生成新版本）；`POST imports/excel/preview|imports/excel/confirm`（标准工作簿，确认后写入未验证历史记录）。Excel 解析复用 `tools/legacy_excel.py`，需要 `TI_PYTHON` 指向带 openpyxl 的解释器。
 - 画像：`GET profiles`；`POST profiles/save|profiles/dictionaries|profiles/rollback|profiles/rematch`。
 - 项目库：`GET projects?filters=...`、`projects/detail?id=...`；`POST projects/merge|projects/split|projects/tracking|projects/export`。
 - Agent 预算：`GET agent-search/config`；`POST agent-search/config/save`。

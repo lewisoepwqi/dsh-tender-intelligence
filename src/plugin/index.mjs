@@ -7,15 +7,14 @@ import { openStore } from '../core/store.mjs'
 import { runFixtureReplay } from '../core/runner.mjs'
 import { runOnlineDiscovery } from '../core/online.mjs'
 import { runLegacyExcelImport } from '../core/manual-import.mjs'
-import { parseAndIngest } from '../core/ingest.mjs'
 import { applyAgentReview } from '../core/agent-review.mjs'
-import { getCurrentConfigVersion } from '../core/config-proposals.mjs'
-import { assertAllowedUrl } from '../core/util.mjs'
+import { createBusinessScopeProposal, getCurrentConfigVersion } from '../core/config-proposals.mjs'
 import { losslessStringify } from '../core/lossless-json.mjs'
-import { classifyFailure, emptyRunMetrics, exportRunObserved, recordSourceObservation } from '../core/metrics.mjs'
+import { exportRunObserved } from '../core/metrics.mjs'
 import { registerCompanionApi } from './companion-api.mjs'
 import { createSubagentDispatch } from './dispatch.mjs'
 import { runQueryPipeline } from '../core/orchestration.mjs'
+import { importVerifiedSnapshot } from '../core/snapshot-import.mjs'
 import {
   fetchAgentPage,
   finishAgentSearch,
@@ -168,28 +167,10 @@ export function apply(ctx, rawConfig = {}) {
     },
     execute: async (args, exec) => {
       exec.signal.throwIfAborted()
-      if (!args.sourceId || !args.url || typeof args.html !== 'string' || !args.html.trim()) throw new Error('SOURCE_URL_AND_HTML_REQUIRED')
       const { config, store, dataDir } = await getRuntime()
-      const source = config.sources.get(args.sourceId)
-      if (!source?.enabled) throw new Error('SOURCE_NOT_ENABLED_FOR_VERIFIED_IMPORT')
-      assertAllowedUrl(args.url, source)
-      if (Buffer.byteLength(args.html, 'utf8') > (source.request?.maxBytes ?? 3000000)) throw new Error('RESPONSE_TOO_LARGE')
-      const input = { url: args.url, finalUrl: args.finalUrl ?? args.url, html: args.html, retrievedAt: args.retrievedAt ?? new Date().toISOString(), contentType: args.contentType ?? 'text/html', httpStatus: args.httpStatus ?? 200, headers: {} }
-      const { runId } = store.startRun({ taskId: 'agent_snapshot_import', configHash: config.configHash })
-      const metrics = emptyRunMetrics()
-      metrics.search = { status: 'not_applicable', requests: 0, costCny: null, basis: 'snapshot_import_has_no_search' }
-      try {
-        const result = parseAndIngest({ store, config, source, input, runId })
-        const summary = { ...result.summary, documentsSucceeded: 1, documentsFailed: 0, status: 'completed' }
-        recordSourceObservation(store, { runId, sourceId: source.id, status: 'completed', fetchedCount: 1, parsedCount: 1, ingestedCount: 1, durationMs: 0, failureClass: null, errors: [], metrics: { mode: 'snapshot_import' } })
-        store.finishRun(runId, 'completed', summary, [], metrics)
-        const exports = exportRunObserved({ store, config, runId, outputDir: join(dataDir, 'exports') })
-        return { runId, summary, exports }
-      } catch (error) {
-        recordSourceObservation(store, { runId, sourceId: source.id, status: 'failed', fetchedCount: 1, parsedCount: 0, ingestedCount: 0, durationMs: 0, failureClass: classifyFailure(error), errors: [{ message: error.message }], metrics: { mode: 'snapshot_import' } })
-        store.finishRun(runId, 'failed', { documentsSucceeded: 0, documentsFailed: 1, status: 'failed' }, [{ message: error.message }], metrics)
-        throw error
-      }
+      const result = importVerifiedSnapshot({ store, config, dataDir, sourceId: args.sourceId, url: args.url, html: args.html, finalUrl: args.finalUrl, retrievedAt: args.retrievedAt, contentType: args.contentType, httpStatus: args.httpStatus, actor: 'dsh_agent' })
+      exec.signal.throwIfAborted()
+      return result
     },
   }))
 
@@ -309,6 +290,23 @@ export function apply(ctx, rawConfig = {}) {
       })
       exec.signal.throwIfAborted()
       return result
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_propose_profile',
+    description: 'Create a pending business-profile proposal from a short description and keywords. The agent cannot activate it: a human must approve the proposal in the companion page before it takes effect. Never report the profile as active after this call.',
+    parameters: { description: { type: 'string' }, keywords: { type: 'array', items: { type: 'string' } }, excludeTerms: { type: 'array', items: { type: 'string' } } },
+    required: ['description', 'keywords'],
+    execute: async args => {
+      const description = String(args.description ?? '').trim()
+      if (!description) throw fail('BUSINESS_DESCRIPTION_REQUIRED', 'description is required')
+      const clean = values => [...new Set((Array.isArray(values) ? values : []).map(term => String(term).trim()).filter(Boolean))]
+      const keywords = clean(args.keywords).slice(0, 20)
+      const excludeTerms = clean(args.excludeTerms).slice(0, 20)
+      const { config } = await getRuntime()
+      const proposal = await createBusinessScopeProposal({ sourceConfigDir: config.root, storeDir: getConfigStoreDir(), description: description.slice(0, 500), keywords: keywords.slice(0, 50), excludeTerms, actor: 'dsh_agent' })
+      return { proposalId: proposal.proposalId, status: proposal.status, profileId: proposal.profileId, targetVersionId: proposal.targetVersionId, summary: proposal.summary, requiresHumanApproval: true, next: '在插件的“首次使用向导”页批准该提案；批准前画像不生效。' }
     },
   }))
 
