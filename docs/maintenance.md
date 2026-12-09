@@ -2,7 +2,7 @@
 
 ## 配置和版本
 
-- 当前插件版本：`0.2.1`；`package.json` 与 `package-lock.json` 版本必须一致，`npm run check` 会校验。
+- 当前插件版本：`0.3.0`；`package.json` 与 `package-lock.json` 版本必须一致，`npm run check` 会校验。
 - 五类配置均需可读取；`loadConfig` 计算确定性 `configHash`，运行记录保存该哈希。
 - 配置校验覆盖必填、类型、枚举、数值边界、重复 ID 和跨文件引用；未知字段只告警，仍计入配置哈希。
 - `config/examples/` 是可移植示例；私有配置应放在 Git 忽略目录，不要提交。
