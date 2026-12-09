@@ -16,6 +16,7 @@
     "src/",
     "config/examples/",
     "fixtures/public/",
+    "eval/",
     "deploy/",
     "docs/",
     "tools/legacy_excel.py",

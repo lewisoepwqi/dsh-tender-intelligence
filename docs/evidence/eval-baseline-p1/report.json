@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-09T04:17:40.449Z",
+  "dataset": {
+    "id": "tender-eval-v1",
+    "version": "2026-12-09.1",
+    "manifestHash": "580a4b1add2fd1bbb361f4daf9fc2d9c7268b7ac316faf9ff53f18a52b0f4097",
+    "labelSchemaVersion": "labels-v1",
+    "split": "dev",
+    "sampleCount": 6,
+    "attemptedCount": 5,
+    "holdoutSampleCount": 0
+  },
+  "code": {
+    "packageVersion": "0.1.0-poc.1",
+    "codeHash": "6dcb65884a34e03ccee4ef7fb2dc9ca66f8e42b0577fdfe0664ba076d55b9d06",
+    "nodeVersion": "v24.19.0",
+    "dshVersion": null,
+    "dshDeclaredRange": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "config": {
+    "configHash": "b2869b603aba6c5cd77a88be57cf04e0829b3372c195efd5da64a29d92cc2a07",
+    "targetProfileVersion": 1,
+    "rulePackVersion": 1
+  },
+  "mode": "replay",
+  "status": "completed",
+  "metrics": {
+    "acquisition": {
+      "successRate": {
+        "value": 1,
+        "status": "measured",
+        "n": 5,
+        "basis": "offline fixture replay: one document per attempted sample"
+      },
+      "sourceFailureRate": {
+        "value": 0,
+        "status": "measured",
+        "n": 5,
+        "basis": "sample runs with fetch/parse/ingest failure"
+      },
+      "originalSourceVerificationRate": {
+        "value": 1,
+        "status": "measured",
+        "n": 5,
+        "basis": "manifest SHA-256 verified offline; not a live HTTP check"
+      }
+    },
+    "extraction": {
+      "fieldAccuracy": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      },
+      "moneySemanticAccuracy": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      },
+      "lotSplitAccuracy": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      }
+    },
+    "deduplication": {
+      "accuracy": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      },
+      "falseMergeCount": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      },
+      "duplicateOutputCount": {
+        "value": 0,
+        "status": "measured",
+        "n": 5,
+        "basis": "duplicate profile/entity keys in first-run export operations"
+      }
+    },
+    "matching": {
+      "precision": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      },
+      "recall": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      },
+      "lotMatchAccuracy": {
+        "value": null,
+        "status": "not_evaluated",
+        "n": 0,
+        "reason": "no human_confirmed labels in this dataset version"
+      }
+    },
+    "output": {
+      "excelContractPassRate": {
+        "value": null,
+        "status": "not_applicable",
+        "n": 0,
+        "reason": "replay evaluation does not invoke the Excel adapter"
+      },
+      "dictionaryRulePassRate": {
+        "value": null,
+        "status": "not_applicable",
+        "n": 0,
+        "reason": "replay evaluation does not invoke the Excel adapter"
+      },
+      "humanReviewRatio": {
+        "value": 0.07142857142857142,
+        "status": "measured",
+        "n": 14,
+        "basis": "match_run_results.review_required for first runs"
+      }
+    },
+    "reliability": {
+      "idempotencyRate": {
+        "value": 1,
+        "status": "measured",
+        "n": 5,
+        "basis": "second replay added no raw documents, candidates or business records"
+      },
+      "interruptionRecovery": {
+        "value": true,
+        "status": "measured",
+        "n": 1,
+        "basis": "child process SIGKILL followed by reopen and successful rerun"
+      },
+      "taskSuccessRate": {
+        "value": 1,
+        "status": "measured",
+        "n": 5,
+        "basis": "sample task status"
+      },
+      "outputConsistencyRate": {
+        "value": 1,
+        "status": "measured",
+        "n": 5,
+        "basis": "business export content hashes excluding run-specific Markdown reports"
+      }
+    },
+    "cost": {
+      "durationMs": {
+        "value": 793,
+        "status": "measured",
+        "n": 10,
+        "basis": "sum of first and second replay run durations"
+      },
+      "modelCostCny": {
+        "value": null,
+        "status": "unknown",
+        "n": 0,
+        "basis": "not_exposed_by_dsh_tool_result"
+      },
+      "searchCostCny": {
+        "value": null,
+        "status": "unknown",
+        "n": 0,
+        "basis": "not_exposed_by_dsh_tool_result"
+      }
+    }
+  },
+  "samples": [
+    {
+      "sampleId": "ccgp-search-hr",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_d2fe2f1b-acb9-4427-bc46-28f9aed161c1",
+      "secondRunId": "run_c3444d3f-2fed-4ec3-923a-e51c26956f13",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 0,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "ccgp-award-example",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_1a3ec6b5-ce35-4cd1-baa1-fa6e93d1bf7c",
+      "secondRunId": "run_312e261d-66be-4482-835c-13ff4290617a",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 4,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "csg-list",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_6bccc5e0-d335-464c-821c-77e015788b74",
+      "secondRunId": "run_e109d4d5-868d-4f64-9caf-664dce242536",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 0,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "csg-notice-example",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_b0382e24-a517-4b11-bedc-aa41ef337083",
+      "secondRunId": "run_84f2a9f2-8afb-4436-b6ad-04c2de105d45",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 14,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "csg-single-lot-variant",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_7866610a-0872-46db-ac2b-2a4cec2de310",
+      "secondRunId": "run_7466834f-3322-4043-b6a1-d8755178fdd8",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 3,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "legacy-workbook-unverified",
+      "origin": "legacy_unverified",
+      "status": "not_evaluated",
+      "reason": "legacy development material is not replayed or treated as truth"
+    }
+  ],
+  "scenarioCoverage": {
+    "ordinary_project": {
+      "status": "covered",
+      "sampleIds": [
+        "ccgp-award-example"
+      ]
+    },
+    "multi_lot": {
+      "status": "covered",
+      "sampleIds": [
+        "csg-notice-example"
+      ]
+    },
+    "same_url_multi_lot": {
+      "status": "covered",
+      "sampleIds": [
+        "csg-notice-example"
+      ]
+    },
+    "lifecycle_stages": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "same_supplier_different_lots": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "multiple_candidates": {
+      "status": "covered",
+      "sampleIds": [
+        "ccgp-search-hr",
+        "csg-list"
+      ]
+    },
+    "multiple_winners": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "consortium": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "duplicate_republication": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "similar_names": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "reprocurement": {
+      "status": "covered",
+      "sampleIds": [
+        "ccgp-award-example"
+      ]
+    },
+    "missing_fields": {
+      "status": "covered",
+      "sampleIds": [
+        "legacy-workbook-unverified"
+      ]
+    },
+    "amount_unit_anomaly": {
+      "status": "covered",
+      "sampleIds": [
+        "legacy-workbook-unverified"
+      ]
+    },
+    "non_numeric_lot": {
+      "status": "covered",
+      "sampleIds": [
+        "csg-single-lot-variant"
+      ]
+    },
+    "page_unavailable": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "malicious_external_instruction": {
+      "status": "missing",
+      "sampleIds": []
+    },
+    "duplicate_execution": {
+      "status": "covered_by_runner",
+      "sampleIds": [],
+      "basis": "every replayable sample is executed twice"
+    },
+    "interruption_recovery": {
+      "status": "covered_by_runner",
+      "sampleIds": [],
+      "basis": "child process SIGKILL, reopen and rerun"
+    },
+    "discovery": {
+      "status": "covered",
+      "sampleIds": [
+        "ccgp-search-hr",
+        "csg-list"
+      ]
+    },
+    "single_lot_variant": {
+      "status": "covered",
+      "sampleIds": [
+        "csg-single-lot-variant"
+      ]
+    },
+    "legacy_development_material": {
+      "status": "covered",
+      "sampleIds": [
+        "legacy-workbook-unverified"
+      ]
+    }
+  },
+  "warnings": [],
+  "results": [
+    {
+      "sampleId": "ccgp-search-hr",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_d2fe2f1b-acb9-4427-bc46-28f9aed161c1",
+      "secondRunId": "run_c3444d3f-2fed-4ec3-923a-e51c26956f13",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 0,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "ccgp-award-example",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_1a3ec6b5-ce35-4cd1-baa1-fa6e93d1bf7c",
+      "secondRunId": "run_312e261d-66be-4482-835c-13ff4290617a",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 4,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "csg-list",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_6bccc5e0-d335-464c-821c-77e015788b74",
+      "secondRunId": "run_e109d4d5-868d-4f64-9caf-664dce242536",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 0,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "csg-notice-example",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_b0382e24-a517-4b11-bedc-aa41ef337083",
+      "secondRunId": "run_84f2a9f2-8afb-4436-b6ad-04c2de105d45",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 14,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "csg-single-lot-variant",
+      "origin": "real_public",
+      "status": "completed",
+      "runId": "run_7866610a-0872-46db-ac2b-2a4cec2de310",
+      "secondRunId": "run_7466834f-3322-4043-b6a1-d8755178fdd8",
+      "documentsSucceeded": 1,
+      "documentsFailed": 0,
+      "rawDocumentsNew": 1,
+      "businessRecordsNew": 3,
+      "secondRunRawDocumentsNew": 0,
+      "secondRunBusinessRecordsNew": 0,
+      "idempotent": true,
+      "outputConsistency": true
+    },
+    {
+      "sampleId": "legacy-workbook-unverified",
+      "origin": "legacy_unverified",
+      "status": "not_evaluated",
+      "reason": "legacy development material is not replayed or treated as truth"
+    }
+  ],
+  "attemptedCount": 5
+}

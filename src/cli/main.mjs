@@ -12,6 +12,7 @@ import { runOnlineDiscovery } from '../core/online.mjs'
 import { runLegacyExcelImport } from '../core/manual-import.mjs'
 import { exportRunObserved } from '../core/metrics.mjs'
 import { recordHumanDecision } from '../core/review-decisions.mjs'
+import { runEvaluation } from '../core/eval/runner.mjs'
 import { errorInfo } from '../core/util.mjs'
 import { parseOptions } from './options.mjs'
 
@@ -52,6 +53,7 @@ async function main() {
         'dsh-tender-intelligence status [--data-dir PATH]',
         'dsh-tender-intelligence reviews [--limit N] [--data-dir PATH]',
         'dsh-tender-intelligence review-decide --review-item ID --decision resolve|dismiss|reopen --decided-by NAME --rationale TEXT [--supersedes ID] [--data-dir PATH]',
+        'dsh-tender-intelligence eval run --dataset PATH [--split dev|holdout] [--mode replay|discovery|trace] [--out PATH] [--config-dir PATH]',
         'dsh-tender-intelligence sources [--config-dir PATH]',
       ],
       note: 'Online collection requires enabled task/source configuration. No scheduler is installed by this CLI.',
@@ -59,6 +61,14 @@ async function main() {
     return
   }
   const { configDir, dataDir, outputDir } = paths(args)
+  if (command === 'eval') {
+    if (args._[1] !== 'run') throw new Error('EVAL_COMMAND_INVALID: expected eval run')
+    if (!args.dataset) throw new Error('MISSING_ARGUMENT: --dataset')
+    const out = resolve(args.out ?? join(dataDir, 'eval'))
+    const report = await runEvaluation({ datasetDir: resolve(args.dataset), split: args.split ?? 'dev', mode: args.mode ?? 'replay', outDir: out, workspaceRoot: packageRoot, configDir })
+    print({ status: report.status, dataset: report.dataset, mode: report.mode, metrics: report.metrics, reports: { json: join(out, 'report.json'), markdown: join(out, 'report.md') } })
+    return
+  }
   const config = await loadConfig(configDir)
   if (command === 'validate-config') {
     print({ status: 'valid', configHash: config.configHash, sources: config.sources.size, tasks: config.tasks.size, outputProfiles: config.outputs.size, targetProfileVersion: config.targetProfiles.version, warnings: config.warnings })

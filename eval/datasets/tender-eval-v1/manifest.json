@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "tender-eval-v1",
+  "datasetVersion": "2026-12-09.1",
+  "labelSchemaVersion": "labels-v1",
+  "description": "P1 evaluation framework baseline. Real public snapshots are development material; the legacy workbook is unverified development material. The independent holdout split is intentionally empty.",
+  "samples": [
+    {
+      "sampleId": "ccgp-search-hr",
+      "origin": "real_public",
+      "split": "dev",
+      "url": "https://search.ccgp.gov.cn/bxsearch?searchtype=1&page_index=1&bidSort=0&buyerName=&projectId=&pinMu=0&bidType=0&dbselect=bidx&kw=%E4%BA%BA%E5%8A%9B%E8%B5%84%E6%BA%90&start_time=2026%3A11%3A09&end_time=2026%3A12%3A09&timeType=6&displayZone=&zoneId=&pppStatus=0&agentName=",
+      "retrievedAt": "2026-12-09T01:32:15.871695+00:00",
+      "sha256": "a15724b991f899c1c85085c541c8e604dfaa50a39b6ffe7c9d1e61d689fc38d4",
+      "snapshotPath": "fixtures/public/ccgp-search-hr.html",
+      "access": "public_no_login",
+      "accessNote": "Ordinary public search page captured during P0; external content remains untrusted.",
+      "scenarios": [
+        "discovery",
+        "multiple_candidates"
+      ],
+      "labelStatus": "unlabeled",
+      "labelsPath": null
+    },
+    {
+      "sampleId": "ccgp-award-example",
+      "origin": "real_public",
+      "split": "dev",
+      "url": "https://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261209_27842628.htm",
+      "retrievedAt": "2026-12-09T01:32:16.238615+00:00",
+      "sha256": "cd4c3d94fd0c70c84b1c606b3b9e7966b27f4aa5171f521fdfadb2fe062d52b8",
+      "snapshotPath": "fixtures/public/ccgp-award-example.html",
+      "access": "public_no_login",
+      "accessNote": "Ordinary public award notice captured during P0.",
+      "scenarios": [
+        "ordinary_project",
+        "reprocurement"
+      ],
+      "labelStatus": "unlabeled",
+      "labelsPath": null
+    },
+    {
+      "sampleId": "csg-list",
+      "origin": "real_public",
+      "split": "dev",
+      "url": "https://www.bidding.csg.cn/zbgg/index.jhtml",
+      "retrievedAt": "2026-12-09T01:32:16.351226+00:00",
+      "sha256": "d809bf9e285f76bde35e198e5adc1d1f25d51cf34eea781addc2c2e5fc1ba556",
+      "snapshotPath": "fixtures/public/csg-list.html",
+      "access": "public_no_login",
+      "accessNote": "Ordinary public list page captured during P0; no access control was bypassed.",
+      "scenarios": [
+        "discovery",
+        "multiple_candidates"
+      ],
+      "labelStatus": "unlabeled",
+      "labelsPath": null
+    },
+    {
+      "sampleId": "csg-notice-example",
+      "origin": "real_public",
+      "split": "dev",
+      "url": "https://www.bidding.csg.cn/zbgg/1200448661.jhtml",
+      "retrievedAt": "2026-12-09T01:32:16.578850+00:00",
+      "sha256": "6fffebcf4c2d007497eb111c1b708be803f9dff0de0a0757f5aa8c81d43c7028",
+      "snapshotPath": "fixtures/public/csg-notice-example.html",
+      "access": "public_no_login",
+      "accessNote": "Ordinary public notice captured during P0.",
+      "scenarios": [
+        "multi_lot",
+        "same_url_multi_lot"
+      ],
+      "labelStatus": "unlabeled",
+      "labelsPath": null
+    },
+    {
+      "sampleId": "csg-single-lot-variant",
+      "origin": "real_public",
+      "split": "dev",
+      "url": "https://www.bidding.csg.cn/zbgg/1200453646.jhtml",
+      "retrievedAt": "2026-12-09T02:43:45.973Z",
+      "sha256": "3dd440f1c3b9f37e2cee84168f3032620f8607af161a571f46a033ab4195d299",
+      "snapshotPath": "fixtures/public/csg-single-lot-variant.html",
+      "access": "public_no_login",
+      "accessNote": "Ordinary public notice variant captured after the first online run.",
+      "scenarios": [
+        "non_numeric_lot",
+        "single_lot_variant"
+      ],
+      "labelStatus": "unlabeled",
+      "labelsPath": null
+    },
+    {
+      "sampleId": "legacy-workbook-unverified",
+      "origin": "legacy_unverified",
+      "split": "dev",
+      "url": null,
+      "retrievedAt": null,
+      "sha256": "58a173b39cedbb8683c06ce00ce24000266d2b3c85a412ec7dc5f630118a44b5",
+      "snapshotPath": null,
+      "access": "user_provided",
+      "accessNote": "User-provided historical workbook. It is not absolute truth and is not imported or replayed by this evaluation.",
+      "scenarios": [
+        "missing_fields",
+        "amount_unit_anomaly",
+        "legacy_development_material"
+      ],
+      "labelStatus": "unlabeled",
+      "labelsPath": null
+    }
+  ]
+}
