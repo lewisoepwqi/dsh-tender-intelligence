@@ -1,0 +1,26 @@
+# EXAMPLE ONLY — not installed or enabled by the plugin.
+[Unit]
+Description=DSH Tender Intelligence one-shot public discovery
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tender
+Group=tender
+WorkingDirectory=/opt/dsh-tender-intelligence
+Environment=TI_CONFIG_DIR=/etc/dsh-tender-intelligence
+Environment=TI_DATA_HOME=/var/lib/dsh-tender-intelligence
+Environment=TI_PYTHON=/usr/bin/python3
+Environment=TZ=Asia/Shanghai
+ExecStart=/usr/bin/node /opt/dsh-tender-intelligence/src/cli/main.mjs run --task daily-public-discovery --online
+TimeoutStartSec=15min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/dsh-tender-intelligence
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=2G
+CPUQuota=200%

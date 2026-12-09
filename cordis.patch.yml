@@ -1,0 +1,5 @@
+- insert:
+    - id: tender-intelligence
+      name: 'dsh-tender-intelligence'
+      config:
+        enabled: true

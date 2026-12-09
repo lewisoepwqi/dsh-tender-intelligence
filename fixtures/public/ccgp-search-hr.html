@@ -1,0 +1,956 @@
+
+
+
+
+
+
+
+<!doctype html>
+<html>
+<head>
+
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>采购公告搜索_中国政府采购网</title>
+    <link href="/static/css/style4.css" rel="stylesheet" type="text/css"/>
+
+    <link href="/static/css/data4.css" rel="stylesheet" type="text/css"/>
+    <script>
+        var path = "/";
+        var basePath = "//search.ccgp.gov.cn/";
+        var staticPath = path + "static/";
+        var dateTy = '6';
+        var bidType = '0';
+        var bidSort = '0';
+        var pinMu = '0';
+        var searchtype = '1';
+        var kw = '人力资源';
+        var buyerName = '';
+        var projectId = '';
+        var zoneId = '';
+        var displayZone = '';
+        var agentName = '';
+        var pppStatus = '0';
+        var start_time = '2026:11:09';
+        var end_time = '2026:12:09';
+        var page_index=1;
+
+
+    </script>
+
+    <script type="text/javascript" src="/static/js/jquery-3.6.0.min.js"></script>
+
+    <script type="text/javascript" src="/static/js/data4.js"></script>
+    <script type="text/javascript" src="/static/js/page.js"></script>
+    <script type="text/javascript" src="/static/js/laydate/laydate.js"></script>
+</head>
+<body style="background:#fff">
+
+<link href="//www.ccgp.gov.cn/css/inc.css" rel="stylesheet" type="text/css" />
+<div class="v4incheadertop">
+    <div class="v4incheadertop_tel_block">
+        <div class="v4incheadertop_tel">
+            <p class="cl">财政部唯一指定政府采购信息网络发布媒体 国家级政府采购专业网站</p><p class="cr">服务热线：400-810-1996  &nbsp; | &nbsp; 服务投诉：010-63819289</p>
+        </div>
+    </div>
+    <div class="v4incheadertop_logosearch_block2">
+        <div class="v4incheadertop_logosearch">
+        <div class="searcharea1">
+            <div class="logo_gh" style="margin-top:20px">
+            <a href="#" class="ccgp"></a>
+            <a href="#" class="ccgp2"></a>
+            <a href="#" class="gmfw"></a>
+            <a href="#" class="ccgp3"></a>
+            </div>
+        </div>
+
+        <div class="searcharea2">
+            <div class="sangong_bl"></div>
+
+        </div></div>
+    </div>
+    <div class="v4incheadertop_nav_block">
+        <div class="v4incheadertop_nav">
+            <ul class="v4incheadertop_nav_ls">
+                <li  id="ch_index" style="width:140px"><a href="//www.ccgp.gov.cn/">首页</a></li>
+                <li id="ch_zcfg" style="width: 172px"><a href="//www.ccgp.gov.cn/zcfg/">政采法规</a></li>
+                <li id="ch_gmfw" style="width:172px"><a href="//www.ccgp.gov.cn/gpsr/">购买服务</a></li>
+                <li id="ch_jdjc" style="width:172px"><a href="//www.ccgp.gov.cn/jdjc/">监督检查</a></li>
+                <li id="ch_xxgg" style="width:172px"><a href="//www.ccgp.gov.cn/xxgg/">信息公告</a></li>
+                <li id="ch_gpa" style="width:172px"><a href="//www.ccgp.gov.cn/wtogpa/">国际专栏</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="clb"></div>
+</div>
+
+<div class="vT_z">
+    <div style="width:100%;background:#ccc">
+        <ul class="vT_search_sortby">
+            <li>
+                <a href="//search.ccgp.gov.cn/znzxsearch?searchtype=1&page_index=1&searchchannel=0&kw=人力资源&timeType=0">站内资讯</a>
+            </li>
+            <li class="current2">采购公告</li>
+            <li><a href="//search.ccgp.gov.cn/zcfgsearch">政策法规</a></li>
+        </ul>
+    </div>
+</div>
+<span class="blank37"></span>
+
+<div class="vT_z">
+    <div class="vT-srch-result-top">
+        <div class="vT-srch-result-top-logo n_fl"><img
+                src="/static/images/searchplatform_bid.gif"
+                style="border:0"></div>
+        <div class="vT-srch-result-top-form n_fr">
+            <form name="searchForm" id="searchForm" action="//search.ccgp.gov.cn/bxsearch" method="get">
+                <input type="hidden" name="searchtype" id="searchtype" value="1">
+                <input type="hidden" name="page_index" id="page_index" value="1">
+                <input type="hidden" name="bidSort" id="bidSort" value="0">
+                <input type="hidden" name="buyerName" id="buyerName" value="">
+                <input type="hidden" name="projectId" id="projectId" value="">
+                <input type="hidden" name="pinMu" id="pinMu" value="0">
+                <input type="hidden" name="bidType" id="bidType" value="0">
+                <input type="hidden" name="dbselect" value="bidx">
+                <input name="kw" id="kw" type="text" style="float:left;width:260px" value="人力资源"/>
+                <input type="hidden" name="start_time" id="start_time" value="2026:11:09">
+                <input type="hidden" name="end_time" id="end_time" value="2026:12:09">
+                <input type="hidden" name="timeType" id="timeType" value="6">
+                <input type="hidden" name="displayZone" id="displayZone" value="">
+                <input type="hidden" name="zoneId" id="zoneId" value="">
+                <input type="hidden" name="pppStatus" id="pppStatus" value="0">
+                <input type="hidden" name="agentName" id="agentName" value="">
+                <input type="button" value="搜标题" id="doSearch1" onclick="validateCode(1)"
+                       style="font-size:14px;font-weight:bolder;width:70px;cursor:pointer;background:#cc0000;color:#fff;float:left;height:34px" class="main"/>
+                <input type="button" value="搜全文" id="doSearch2" onclick="validateCode(2)"
+                       style="font-size:14px;font-weight:bolder;width:70px;cursor:pointer;background:#0082d4;color:#fff;float:left;height:34px" class="main"/>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+<!---->
+<span class="blank10"></span>
+
+<div class="vT_z" id="vT_bidSearch_o">
+    <div class="vT_bidSearch_outsider">
+        <!--选择内容-->
+        <div class="vT_bidSearch_addon_con" style="margin-top:20px">
+            <div class="vT_bidSearch_addon_block2" style="margin-left:0;float:left;"><p
+                    style="vertical-align:top;margin-top:0;padding-top:0">类型</p></div>
+            <div style="float:left;width:870px;height:60px">
+                <ul class="vT-srch-result-channel-list2" id="searchbidTypeSel">
+                    <li onclick="bidTypeSel(0)">所有类型</li>
+                    <li onclick="bidTypeSel(1)">公开招标</li>
+                    <li onclick="bidTypeSel(2)">询价公告</li>
+                    <li onclick="bidTypeSel(3)">竞争性谈判</li>
+                    <li onclick="bidTypeSel(4)">单一来源</li>
+                    <li onclick="bidTypeSel(5)">资格预审</li>
+                    <li onclick="bidTypeSel(6)">邀请公告</li>
+                    <li onclick="bidTypeSel(7)">中标公告</li>
+                    <li onclick="bidTypeSel(8)">更正公告</li>
+                    <li onclick="bidTypeSel(9)">其他公告</li>
+                    <li onclick="bidTypeSel(10)">竞争性磋商</li>
+                    <li onclick="bidTypeSel(11)">成交公告</li>
+                    <li onclick="bidTypeSel(12)">终止公告</li>
+                    <li onclick="isPPP()"><img src="/static/images/ppp_off.gif" title="ppp项目" id="disPPP"></li>
+                </ul>
+            </div>
+            <div style="clear:both"></div>
+        </div>
+        <!--选择内容-->
+        <div class="vT_bidSearch_addon_con">
+            <div class="vT_bidSearch_addon_block2" style="margin-left:0;float:left;"><p
+                    style="vertical-align:top;margin-top:0;padding-top:15px">类别</p></div>
+            <div style="float:left;width:870px;height:30px;margin-top:15px">
+                <ul class="vT-srch-result-channel-list3" id="searchBidSortSel">
+                    <li onclick="bidSortSel(0)">所有类别</li>
+                    <li onclick="bidSortSel(1)">中央公告</li>
+                    <li onclick="bidSortSel(2)">地方公告</li>
+                </ul>
+            </div>
+            <div style="clear:both"></div>
+        </div>
+        <!--选择内容-->
+        <div class="vT_bidSearch_addon_con">
+            <div class="vT_bidSearch_addon_block2" style="margin-left:0;float:left;"><p
+                    style="vertical-align:top;margin-top:0;padding-top:15px">品目</p></div>
+            <div style="float:left;width:870px;height:30px;margin-top:15px">
+                <ul class="vT-srch-result-channel-list3" id="searchPinMuSel">
+                    <li onclick="pinMuSel(0)">所有品目</li>
+                    <li onclick="pinMuSel(1)">货物类</li>
+                    <li onclick="pinMuSel(2)">工程类</li>
+                    <li onclick="pinMuSel(3)">服务类</li>
+                </ul>
+            </div>
+            <div style="clear:both"></div>
+        </div>
+        <!--选择内容-->
+        <div class="vT_bidSearch_addon_con">
+            <div class="vT_bidSearch_addon_block2" style="margin-left:0;float:left;"><p
+                    style="vertical-align:top;margin-top:0;padding-top:15px">时间</p></div>
+            <div style="float:left;width:870px;height:30px;margin-top:15px;position:relative">
+                <ul class="vT-srch-result-channel-list3" id="datesel">
+                    <li onclick="timeSel(0)">今日</li>
+                    <li onclick="timeSel(1)">近3日</li>
+                    <li onclick="timeSel(2)">近1周</li>
+                    <li onclick="timeSel(3)">近1月</li>
+                    <li onclick="timeSel(4)">近3月</li>
+                    <li onclick="timeSel(5)">近半年</li>
+                    <li id="cusTime">指定时间</li>
+                </ul>
+                <div class="cusTime_container">
+                    <span>指定时间</span>
+                    <input type="text" name="inpCusStartTime" id="inpCusStartTime" readonly="readonly"
+                           value="2026-11-09">
+                    <input type="text" name="inpCusEndTime" id="inpCusEndTime" readonly="readonly"
+                           value="2026-12-09">
+                    <em class="dose" title="查询">查询</em>
+                    <em class="clos" title="取消">取消</em>
+                </div>
+            </div>
+            <div style="clear:both"></div>
+        </div>
+        <!--输入内容-->
+        <div class="vT_bidSearch_addon_con">
+            <div class="vT_bidSearch_addon_block" style="margin-left:0">
+                <p>采购人</p>
+                <input value="" type="text" name="inpBuyerName" id="inpBuyerName">
+            </div>
+            <div class="vT_bidSearch_addon_block">
+                <p>项目编号</p>
+                <input value="" type="text" name="inpProjectId" id="inpProjectId">
+            </div>
+
+            <div class="vT_bidSearch_addon_block" id="zonearea">
+                <p>地区</p>
+                <input value="" type="text" name="inpDisplayZone" id="inpDisplayZone"
+                       readonly="readonly">
+                <input type="hidden" name="inpZoneId" id="inpZoneId">
+
+                <div class="zone_list_container">
+                    <ul class="zone_list" zoneId="">
+                        <li>全部</li>
+                        <li zoneId="11">北京</li>
+                        <li zoneId="12">天津</li>
+                        <li zoneId="13">河北</li>
+
+                        <li zoneId="14">山西</li>
+                        <li zoneId="15">内蒙古</li>
+                        <li zoneId="21 not 2102">辽宁</li>
+                        <li zoneId="2102">大连</li>
+                        <li zoneId="22">吉林</li>
+                        <li zoneId="23">黑龙江</li>
+                        <li zoneId="31">上海</li>
+                        <li zoneId="32">江苏</li>
+
+                        <li zoneId="33 not 3302">浙江</li>
+                        <li zoneId="3302">宁波</li>
+                        <li zoneId="34">安徽</li>
+                        <li zoneId="35 not 3502">福建</li>
+                        <li zoneId="3502">厦门</li>
+                        <li zoneId="36">江西</li>
+
+                        <li zoneId="37 not 3702">山东</li>
+                        <li zoneId="3702">青岛</li>
+                        <li zoneId="41">河南</li>
+                        <li zoneId="42">湖北</li>
+                        <li zoneId="43">湖南</li>
+                        <li zoneId="44 not 4403">广东</li>
+
+                        <li zoneId="4403">深圳</li>
+                        <li zoneId="45">广西</li>
+                        <li zoneId="46">海南</li>
+                        <li zoneId="50">重庆</li>
+                        <li zoneId="51">四川</li>
+                        <li zoneId="52">贵州</li>
+
+                        <li zoneId="53">云南</li>
+                        <li zoneId="54">西藏</li>
+                        <li zoneId="61">陕西</li>
+                        <li zoneId="62">甘肃</li>
+                        <li zoneId="63">青海</li>
+                        <li zoneId="64">宁夏</li>
+
+                        <li zoneId="65">新疆</li>
+                        <li zoneid="66" style="width:121px">新疆生产建设兵团</li>
+                        <li zoneId="71">台湾</li>
+                        <li zoneId="81">香港</li>
+                        <li zoneId="82">澳门</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="vT_bidSearch_addon_block" style="margin-left:0">
+                <p>代理机构</p>
+                <input type="text" name="inpAgentName" id="inpAgentName" value="">
+            </div>
+            <div class="vT_bidSearch_addon_block">
+                <div style="position:relative">
+                    <!--
+                    <div class="code" id="checkCode" style="float:left">
+                        <img onclick="javascript:loadimage();" title="换一张试试" name="randImage" id="randImage"
+                             src="//search.ccgp.gov.cn/ValidateImage">
+                    </div>
+                    <input style="float:left;" type="text" id="inpid" name="inpid" style="border:2px solid #ac0000"/>
+
+                    <div style="position:absolute;width:260px;height:24px;margin-left:205px;margin-top:8px;">请输入左侧验证码
+                    </div>
+                    -->
+                </div>
+            </div>
+            <div style="clear:both"></div>
+        </div>
+        <div style="clear:both"></div>
+    </div>
+</div>
+<span class="blank20"></span>
+<!---->
+<div class="vT_z">
+    <div style="width:100%;height:30px">
+        
+
+        
+            <!-- something-->
+            <div style="font-size:14px">
+                <p style="float:left">关键字：
+                    <span style="color:#c00000;font-weight:bolder">人力资源</span>
+                    
+                        标题检索
+                    
+                    
+                    共找到
+                    <span style="color:#c00000">486</span>
+                    条内容 查询日期从
+                    <span style="color:#c00000">2026-11-09</span>
+                    到
+                    <span style="color:#c00000">2026-12-09</span>
+                </p>
+
+                
+                    <p class="pager">
+                        <script language="javascript">Pager({
+                            size: 25,
+                            current: 0,
+                            prefix: 'data2',
+                            suffix: '.jsp&'
+                        });</script>
+                    </p>
+                
+            </div>
+        
+
+
+    </div>
+
+    
+        <!---->
+        <span class="blank10"></span>
+
+        <div class="vT_z" style="position:relative">
+            <div class="vT-srch-result">
+                <div class="vT-srch-result-list-con2">
+                    <div class="vT-srch-result-list">
+                        <ul class="vT-srch-result-list-bid">
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261208_27842370.htm" style="line-height:18px">
+                                        天津市<font color=red>人力资源</font>和社会保障局机关 天津市<font color=red>人力资源</font>和社会保障局网络租赁项目 (项目编号:TGPC-2026-D-1360)成交公告
+                                    </a>
+
+                                    <p>天津市人力资源和社会保障局机关天津市人力资源和社会保障局网络租赁项目(项目编号:TGPC-2026-D-1360)成交公告天津市人力资源和社会保障局机关天津市人力资源和社会保障局网络租赁项目(项目编号:TGPC-2026-D-1360)成</p>
+                                    <span>2026.12.08 23:50:55
+                                        | 采购人：天津市人力资源和社会保障局机关
+                                        | 代理机构：天津市政府采购中心
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                成交公告
+                                            
+                                        </strong>
+                                        | 天津
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261208_27842365.htm" style="line-height:18px">
+                                        天津市<font color=red>人力资源</font>和社会保障局机关 天津市<font color=red>人力资源</font>和社会保障局办公系统设备运维项目 (项目编号:TGPC-2026-D-1341)成交公告
+                                    </a>
+
+                                    <p>天津市人力资源和社会保障局机关天津市人力资源和社会保障局办公系统设备运维项目(项目编号:TGPC-2026-D-1341)成交公告天津市人力资源和社会保障局机关天津市人力资源和社会保障局办公系统设备运维项目(项目编号:TGP</p>
+                                    <span>2026.12.08 23:50:54
+                                        | 采购人：天津市人力资源和社会保障局机关
+                                        | 代理机构：天津市政府采购中心
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                成交公告
+                                            
+                                        </strong>
+                                        | 天津
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/dylygg/202612/t20261208_27842460.htm" style="line-height:18px">
+                                        临沂市<font color=red>人力资源</font>和社会保障局流动人员人事档案管理服务项目单一来源公示
+                                    </a>
+
+                                    <p>一、项目信息采购人：临沂市人力资源和社会保障局项目名称：临沂市人力资源和社会保障局流动人员人事档案管理服务项目拟采购的货物或服务的说明：流动人员人事档案管理服务拟采购的货物或服务的预算金额：130万元采用</p>
+                                    <span>2026.12.08 23:49:55
+                                        | 采购人：临沂市人力资源和社会保障局机关
+                                        | 代理机构：临瑞（山东）建设项目管理有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                单一来源公告和公示
+                                            
+                                        </strong>
+                                        | 山东
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27842189.htm" style="line-height:18px">
+                                        海阳市<font color=red>人力资源</font>和社会保障局2026年退休干部慰问项目中标结果公告
+                                    </a>
+
+                                    <p>海阳市人力资源和社会保障局2026年退休干部慰问项目中标结果公告一、项目名称：海阳市人力资源和社会保障局2026年退休干部慰问项目二、项目编号：SDGP370687000202602000126三、中标信息：中标单位名称：万舸（海阳）</p>
+                                    <span>2026.12.08 23:47:15
+                                        | 采购人：海阳市人力资源和社会保障局
+                                        | 代理机构：法正项目管理集团有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                中标公告
+                                            
+                                        </strong>
+                                        | 山东
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261208_27841804.htm" style="line-height:18px">
+                                        新疆金玉天城项目管理有限公司关于第一师医院智慧<font color=red>人力资源</font>管理系统采购项目的竞争性磋商公告
+                                    </a>
+
+                                    <p>‍项目概况第一师医院智慧人力资源管理系统采购项目采购项目的潜在供应商应在兵团政府采购电子交易云平台（网址：https://www.zcygov.cn/）获取采购文件，并于2026年12月18日11:30（北京时间）前提交响应文件。一、</p>
+                                    <span>2026.12.08 21:34:34
+                                        | 采购人：新疆生产建设兵团第一师医院
+                                        | 代理机构：新疆金玉天城项目管理有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                竞争性磋商公告
+                                            
+                                        </strong>
+                                        | 
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261208_27840718.htm" style="line-height:18px">
+                                        江油市<font color=red>人力资源</font>和社会保障局2026年基层公共就业服务站服务能力提升便民设施采购采购更正公告（第一次）
+                                    </a>
+
+                                    <p>一、项目基本情况原公告的采购项目编号：N5107812026000187原公告的采购项目名称：2026年基层公共就业服务站服务能力提升便民设施采购首次公告日期：2026年12月01日二、更正信息：更正事项：采购文件更正原因：标的名</p>
+                                    <span>2026.12.08 18:02:29
+                                        | 采购人：江油市人力资源和社会保障局
+                                        | 代理机构：四川鑫宏煜廷工程管理有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                更正公告
+                                            
+                                        </strong>
+                                        | 四川
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261208_27840631.htm" style="line-height:18px">
+                                        民勤县<font color=red>人力资源</font>和社会保障局2027年职业技能培训社会机构框架协议采购项目征集公告
+                                    </a>
+
+                                    <p>项目概况民勤县人力资源和社会保障局2027年职业技能培训社会机构框架协议采购项目的潜在响应供应商应在甘肃省框架协议电子化采购系统获取征集文件，并于2026年12月30日09时00分00秒（北京时间）前递交响应文件。一、</p>
+                                    <span>2026.12.08 17:57:11
+                                        | 采购人：民勤县人力资源和社会保障局
+                                        | 代理机构：甘肃亨鑫建设工程项目管理有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                公开招标公告
+                                            
+                                        </strong>
+                                        | 甘肃
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/qtgg/202612/t20261208_27840097.htm" style="line-height:18px">
+                                        桐柏县<font color=red>人力资源</font>和社会保障局桐柏县公共就业能力提升项目-废标公告
+                                    </a>
+
+                                    <p>公告内容文档一、项目基本情况1、采购项目编号：桐财招标采购-2026-152、采购项目名称：桐柏县人力资源和社会保障局桐柏县公共就业能力提升项目3、公告类型：废标公告4、采购公告发布日期及原公告发布媒介：发布日期</p>
+                                    <span>2026.12.08 17:38:19
+                                        | 采购人：桐柏县人力资源和社会保障局
+                                        | 代理机构：中文达建设发展股份有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                其他公告
+                                            
+                                        </strong>
+                                        | 河南
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261208_27839338.htm" style="line-height:18px">
+                                        凉山彝族自治州<font color=red>人力资源</font>和社会保障局凉山高级技工学校新校区和州公共实训基地建设前期工作项目采购更正公告（第一次）
+                                    </a>
+
+                                    <p>一、项目基本情况原公告的采购项目编号：N5134112026000408原公告的采购项目名称：凉山高级技工学校新校区和州公共实训基地建设前期工作项目首次公告日期：2026年11月19日二、更正信息：更正事项：采购公告更正原因：</p>
+                                    <span>2026.12.08 17:05:32
+                                        | 采购人：凉山彝族自治州人力资源和社会保障局
+                                        | 代理机构：北京国泰建中管理咨询有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                更正公告
+                                            
+                                        </strong>
+                                        | 四川
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/fblbgg/202612/t20261208_27840426.htm" style="line-height:18px">
+                                        北京市平谷区<font color=red>人力资源</font>和社会保障局员工餐厅管理服务项目废标公告
+                                    </a>
+
+                                    <p>一、项目基本情况采购项目编号：11011726210200013098-XM001采购项目名称：北京市平谷区人力资源和社会保障局员工餐厅管理服务项目二、项目终止的原因参与本项目递交响应文件的供应商不足三家，依据《中华人民共和国</p>
+                                    <span>2026.12.08 16:46:04
+                                        | 采购人：北京市平谷区人力资源和社会保障局本级
+                                        | 代理机构：北京中兴天地工程造价咨询有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                终止公告
+                                            
+                                        </strong>
+                                        | 北京
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27837789.htm" style="line-height:18px">
+                                        天长市2026年度<font color=red>人力资源</font>调查工作中标结果公告
+                                    </a>
+
+                                    <p>天长市2026年度人力资源调查工作中标结果公告一、项目编号：cztccg202611-008二、项目名称：天长市2026年度人力资源调查工作三、中标信息供应商名称：天长市天和精英人力资源服务有限公司供应商地址：天长市新河南路</p>
+                                    <span>2026.12.08 16:10:17
+                                        | 采购人：天长市人力资源和社会保障局
+                                        | 代理机构：滁州润友项目管理有限责任公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                中标公告
+                                            
+                                        </strong>
+                                        | 安徽
+                                        | <strong style="font-weight:bolder"> 服务/商务服务/调查和民意测验服务/社会调查服务</strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/zygg/zbgg/202612/t20261208_27837806.htm" style="line-height:18px">
+                                        <font color=red>人力资源</font>社会保障部部省指挥系统和部视频会议室会议系统设备采购及部西院数据中心运维室系统建设采购项目中标公告
+                                    </a>
+
+                                    <p>人力资源社会保障部部省指挥系统和部视频会议室会议系统设备采购及部西院数据中心运维室系统建设采购项目中标（成交）结果公告一、项目基本情况1．项目编号：GC-HGX2611542．项目名称：人力资源社会保障部部省指挥系</p>
+                                    <span>2026.12.08 16:10:04
+                                        | 采购人：中华人民共和国人力资源和社会保障部
+                                        | 代理机构：中央国家机关政府采购中心
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                中标公告
+                                            
+                                        </strong>
+                                        | 北京
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261208_27837504.htm" style="line-height:18px">
+                                        河南省就业创业服务中心（河南省社会保障卡服务中心）中国中原<font color=red>人力资源</font>产业园物业管理服务项目-公开招标公告
+                                    </a>
+
+                                    <p>公告内容文档中小微企业融资申请项目概况河南省就业创业服务中心（河南省社会保障卡服务中心）中国中原人力资源产业园物业管理服务项目招标项目的潜在投标人应在河南省公共资源交易中心网（hnsggzyjy.henan.gov.cn）</p>
+                                    <span>2026.12.08 15:59:31
+                                        | 采购人：河南省就业创业服务中心（河南省社会保障卡服务中心）
+                                        | 代理机构：河南省公共资源交易中心
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                公开招标公告
+                                            
+                                        </strong>
+                                        | 河南
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836913.htm" style="line-height:18px">
+                                        阳泉高新技术产业开发区管理委员会组织与<font color=red>人力资源</font>部公开招标阳泉高新技术产业开发区管理委员会2026年职工体检项目一标段结果公告
+                                    </a>
+
+                                    <p>‍一、项目编号：1403042026CGK00031二、项目名称：阳泉高新技术产业开发区管理委员会2026年职工体检项目一标段三、中标（成交）信息1.中标结果：序号供应商名称供应商地址中标（成交）金额评审总得分1山西致联医疗</p>
+                                    <span>2026.12.08 15:28:35
+                                        | 采购人：阳泉高新技术产业开发区管理委员会组织与人力资源部
+                                        | 代理机构：山西兴宇工程咨询有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                中标公告
+                                            
+                                        </strong>
+                                        | 山西
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836707.htm" style="line-height:18px">
+                                        武汉市新洲区<font color=red>人力资源</font>和社会保障局新洲区人社局劳动保障监察服务外包项目结果公告
+                                    </a>
+
+                                    <p>武汉市新洲区人力资源和社会保障局新洲区人社局劳动保障监察服务外包项目结果公告				发布日期：2026-12-0815:08｜发布单位：武汉恒骥项目管理咨询有限公司｜项目监管地：新洲区|阅读次数：		一、项目编号			HJZB-ZC</p>
+                                    <span>2026.12.08 15:14:36
+                                        | 采购人：武汉市新洲区人力资源和社会保障局
+                                        | 代理机构：武汉恒骥项目管理咨询有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                中标公告
+                                            
+                                        </strong>
+                                        | 湖北
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261208_27836647.htm" style="line-height:18px">
+                                        海宁市公共资源交易服务中心关于海宁市<font color=red>人力资源</font>和社会保障局2027年度物业管理服务的更正公告
+                                    </a>
+
+                                    <p>一、项目基本情况原公告的采购项目编号：330481261330010000047-HNCG2026055原公告的采购项目名称：海宁市人力资源和社会保障局2027年度物业管理服务首次公告日期：2026年11月26日二、更正信息更正事项：采购文件更正</p>
+                                    <span>2026.12.08 15:12:00
+                                        | 采购人：海宁市人力资源和社会保障局
+                                        | 代理机构：海宁市公共资源交易服务中心
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                更正公告
+                                            
+                                        </strong>
+                                        | 浙江
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836621.htm" style="line-height:18px">
+                                        绍兴市上虞区公共资源交易中心关于绍兴市上虞区<font color=red>人力资源</font>和社会保障局2027-2028年度<font color=red>人力资源</font>市场大楼物业项目中标(成交)结果公告
+                                    </a>
+
+                                    <p>一、项目编号：330604263110010000058-JZCS2026045二、项目名称：2027-2028年度人力资源市场大楼物业项目三、中标（成交）信息1.中标结果：序号中标（成交）金额(元)中标供应商名称中标供应商地址评审总得分1总价：1</p>
+                                    <span>2026.12.08 15:09:48
+                                        | 采购人：绍兴市上虞区人力资源和社会保障局
+                                        | 代理机构：绍兴市上虞区公共资源交易中心
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                中标公告
+                                            
+                                        </strong>
+                                        | 浙江
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/qtgg/202612/t20261208_27836447.htm" style="line-height:18px">
+                                        贵州财经职业学院<font color=red>人力资源</font>管理系统建设项目废标公告
+                                    </a>
+
+                                    <p>一、项目基本情况采购项目编号：MCHC-DZ-ZG20261121采购项目名称：贵州财经职业学院人力资源管理系统建设项目二、项目终止的原因贵州财经职业学院人力资源管理系统建设项目:实质响应本项目的招标文件的投标商不足三家</p>
+                                    <span>2026.12.08 14:57:21
+                                        | 采购人：详情见公告正文
+                                        | 代理机构：详情见公告正文
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                其他公告
+                                            
+                                        </strong>
+                                        | 贵州
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836227.htm" style="line-height:18px">
+                                        山西省财政税务专科学校公开招标山西省财政税务专科学校<font color=red>人力资源</font>服务项目结果公告
+                                    </a>
+
+                                    <p>‍一、项目编号：1499002026CGK03907二、项目名称：山西省财政税务专科学校人力资源服务项目三、中标（成交）信息1.中标结果：序号供应商名称供应商地址中标（成交）金额评审总得分1山西鸿远图人力资源有限公司山西</p>
+                                    <span>2026.12.08 14:39:35
+                                        | 采购人：山西省财政税务专科学校
+                                        | 代理机构：中招康泰项目管理有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                中标公告
+                                            
+                                        </strong>
+                                        | 山西
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+                                <li>
+                                    <a href="http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261208_27835757.htm" style="line-height:18px">
+                                        尚志市<font color=red>人力资源</font>和社会保障局2026年度哈尔滨“丁香人才周”(秋季)尚志市事业单位引才招聘工作人员笔试环节第三方服务项目(三次)竞争性磋商公告
+                                    </a>
+
+                                    <p>项目概况2026年度哈尔滨“丁香人才周”(秋季)尚志市事业单位引才招聘工作人员笔试环节第三方服务项目(三次)采购项目的潜在供应商应在黑龙江省政府采购管理平台获取采购文件，并于2026年12月21日09时30分（北京时间）</p>
+                                    <span>2026.12.08 13:33:38
+                                        | 采购人：尚志市人力资源和社会保障局
+                                        | 代理机构：黑龙江津赫工程管理有限公司
+                                        <br/>
+                                        <strong style="font-weight:bolder">
+                                            
+                                            
+                                                竞争性磋商公告
+                                            
+                                        </strong>
+                                        | 黑龙江
+                                        | <strong style="font-weight:bolder"> </strong>
+                                        
+                                    </span>
+                                </li>
+                            
+
+							
+                        </ul>
+                        
+                            <p class="pager">
+                                <script language="javascript">Pager({
+                                    size: 25,
+                                    current: 0,
+                                    prefix: 'data2',
+                                    suffix: '.jsp&'
+                                });</script>
+                            </p>
+                        
+                    </div>
+                    <div class="vT-srch-result-page-con"></div>
+                </div>
+            </div>
+        </div>
+		
+	<script>
+	
+	var ohtmlurls="http://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261208_27842370.htm,http://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261208_27842365.htm,http://www.ccgp.gov.cn/cggg/dfgg/dylygg/202612/t20261208_27842460.htm,http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27842189.htm,http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261208_27841804.htm,http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261208_27840718.htm,http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261208_27840631.htm,http://www.ccgp.gov.cn/cggg/dfgg/qtgg/202612/t20261208_27840097.htm,http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261208_27839338.htm,http://www.ccgp.gov.cn/cggg/dfgg/fblbgg/202612/t20261208_27840426.htm,http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27837789.htm,http://www.ccgp.gov.cn/cggg/zygg/zbgg/202612/t20261208_27837806.htm,http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261208_27837504.htm,http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836913.htm,http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836707.htm,http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261208_27836647.htm,http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836621.htm,http://www.ccgp.gov.cn/cggg/dfgg/qtgg/202612/t20261208_27836447.htm,http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261208_27836227.htm,http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261208_27835757.htm,";
+	
+	</script>
+	
+    
+
+    <span class="blank37"></span>
+
+    <div class="vT_nav_cp">
+        <div class="vT_z">
+            <style type="text/css">
+                .copyright_bl{width:960px;margin:0 auto}/*margin-top:20px;*/
+                .vF_cp {width: 960px;margin: 0 auto;text-align: left;float: left;background: #e9e9e9;color: #333;height: 120px;padding-top: 10px;}
+                .vF_cp p {width: 600px;float: left;margin-top: 15px;font-size: 14px;line-height: 26px;}
+                .vF_cp span{font-family:Verdana, Geneva, sans-serif;font-size:12px}
+                .vF_cp a,.vT_cp a{color:#333;text-decoration: none}
+                .vF_cp a:hover,.vT_cp a:hover{text-decoration: underline;color:#ba2636}
+                .dzjg {width: 205px;height: 80px;float: left;margin: 14px 10px 0  130px;border-right: 1px solid #c2c2c2;}
+                .cpright {float: left;width: 570px;margin-left: 15px;}
+                .ccgpjiucuo{width:110px;height:55px;float:left;margin-left:5px;margin-top:10px}
+                </style>
+                <div class="copyright_bl">
+                <div class="vF_cp">
+                    <div class="dzjg">
+                        <div class="ccgpjiucuo">
+                            <a href="https://zfwzgl.www.gov.cn/exposure/jiucuo.html?site_code=bm14000002&amp;url=http%3A%2F%2Fwww.ccgp.gov.cn%2F" target="_blank"><img src="//www.ccgp.gov.cn/img/jiucuo.png"></a>
+                            </div>
+                        <script type="text/javascript">document.write(unescape("%3Cspan id='_ideConac' %3E%3C/span%3E%3Cscript src='https://dcs.conac.cn/js/33/000/0000/60425889/CA330000000604258890010.js' type='text/javascript'%3E%3C/script%3E"));</script></div>
+                <div class="cpright">
+                    <p>
+                    主办单位：中华人民共和国财政部国库司  <br>网站标识码：<span>bm14000002</span> &nbsp;|&nbsp; <a href="https://beian.miit.gov.cn" target="_blank">京<span>ICP</span>备<span>19054529</span>号<span>-1</span></a> &nbsp;|&nbsp; 京公网安备<span>11010602060068</span>号 <br><span id="botm_cpy">&copy; 1999-</span> 中华人民共和国财政部 版权所有 &nbsp;|&nbsp; <a href="//www.ccgp.gov.cn/contact.shtml" target="_blank">联系我们</a> &nbsp;|&nbsp; <a href="//www.ccgp.gov.cn/zxly/" target="_blank">意见反馈</a> </p>
+                </div>
+                </div>
+                </div>
+                <script language="javascript">
+                    var myDate = new Date();
+                    var botmcpy='&copy; 1999-'+ myDate.getFullYear();
+                    $("#botm_cpy").html(botmcpy);
+                </script>
+        </div>
+    </div>
+</div>
+
+</body>
+
+<script language="javascript" src="//www.ccgp.gov.cn/images/sa.js"></script>
+<script type="text/javascript" src="/static/js/fixdiv.js"></script>
+<script type="text/javascript" src="/static/js/address.js"></script>
+<script language="javascript">
+function getsanyday(){var currentD = new Date();var year = currentD.getFullYear();var month = currentD.getMonth() + 1;var day = currentD.getDate();if(month==2&& day==29){return (year-3)+'-'+ month + '-' + (day-1); }else{return (year-3)+'-'+ month + '-' + day;}}
+
+    function showd(n)
+    {
+        var uom = new Date(new Date()-0+n*86400000);
+        uom = uom.getFullYear() + "," + (uom.getMonth()+1) + "," + uom.getDate();
+        return uom;
+    }
+    var dayLT=showd(0);
+    var gEndT = dayLT.split(",");
+    var gEnd=gEndT[0]-0 + "-" + gEndT[1] + "-" +gEndT[2];
+    var cusStatus='0';
+    laydate({
+        elem: '#inpCusStartTime',
+        format: 'YYYY-MM-DD',
+        festival: false,
+        min:getsanyday(),
+        max:gEnd,
+        choose: function(datas){
+                cusStatus=1;
+                $("#start_time").val($("#inpCusStartTime").val());
+                console.log(cusStatus);
+        }
+    });
+    laydate({
+        elem: '#inpCusEndTime',
+        format: 'YYYY-MM-DD',
+        festival: false,
+        min:getsanyday(),
+        max:gEnd,
+        choose: function(datas){
+               cusStatus=1;
+               $("#end_time").val($("#inpCusEndTime").val());
+               console.log(cusStatus);
+        }
+    });
+
+
+    function DateDiff(d1,d2){
+        var day = 24 * 60 * 60 *1000;
+        try{
+            var dateArr = d1.split("-");
+            var checkDate = new Date();
+            checkDate.setFullYear(dateArr[0], dateArr[1]-1, dateArr[2]);
+            var checkTime = checkDate.getTime();
+
+            var dateArr2 = d2.split("-");
+            var checkDate2 = new Date();
+            checkDate2.setFullYear(dateArr2[0], dateArr2[1]-1, dateArr2[2]);
+            var checkTime2 = checkDate2.getTime();
+
+            var cha = (checkTime - checkTime2)/day;
+            return cha;
+        }catch(e){
+            return false;
+        }
+    }
+$("document").ready(function(){function _0x110a(_0x2884ab,_0x5c4e92){var _0x1c3a55=_0x1c3a();return _0x110a=function(_0x110aad,_0x1309c5){_0x110aad=_0x110aad-0xc8;var _0x26242b=_0x1c3a55[_0x110aad];return _0x26242b;},_0x110a(_0x2884ab,_0x5c4e92);}var _0x303fd8=_0x110a;function _0x1c3a(){var _0x3addb6=['target','htm','1097928NQRhRf','.vT-srch-result-list-bid\x20li:eq(','1099734seQlNq','3868314ZKSSwJ','length','.vT-srch-result-list-bid\x20li\x20a','_blank','136kYunwT','691790FAltFN','attr','501gjcfci',')\x20a','replace','split','76349wAwQFM','11587293Wmnhha','3844qQqIdV'];_0x1c3a=function(){return _0x3addb6;};return _0x1c3a();}(function(_0x4589e4,_0x1abb3d){var _0x57126e=_0x110a,_0x54dd58=_0x4589e4();while(!![]){try{var _0x5ef1e9=-parseInt(_0x57126e(0xcc))/0x1+parseInt(_0x57126e(0xce))/0x2+-parseInt(_0x57126e(0xd6))/0x3*(-parseInt(_0x57126e(0xc9))/0x4)+parseInt(_0x57126e(0xd4))/0x5+-parseInt(_0x57126e(0xcf))/0x6+parseInt(_0x57126e(0xda))/0x7*(parseInt(_0x57126e(0xd3))/0x8)+parseInt(_0x57126e(0xc8))/0x9;if(_0x5ef1e9===_0x1abb3d)break;else _0x54dd58['push'](_0x54dd58['shift']());}catch(_0x29b026){_0x54dd58['push'](_0x54dd58['shift']());}}}(_0x1c3a,0x8d591),$(_0x303fd8(0xd1))['attr'](_0x303fd8(0xca),_0x303fd8(0xd2)),ohtmlurls=ohtmlurls[_0x303fd8(0xd8)](/htm,$/,_0x303fd8(0xcb)));var ohtmlurlx=ohtmlurls[_0x303fd8(0xd9)](',');for(var i=0x0;i<ohtmlurlx[_0x303fd8(0xd0)];i++){var nodestr=_0x303fd8(0xcd)+i+_0x303fd8(0xd7),noderl=ohtmlurlx[i];$(nodestr)[_0x303fd8(0xd5)]('href',ohtmlurlx[i]);}});
+
+
+</script>
+<!--[if IE 6]>
+<script language="javascript" src="/static/js/DD_belatedPNG_0.0.8a-min.js"></script>
+<script>
+    /* EXAMPLE */
+    DD_belatedPNG.fix('.c_list li,.vT_R_clist li');
+
+    /* string argument can be any CSS selector */
+    /* .png_bg example is unnecessary */
+    /* change it to what suits you! */
+</script>
+<![endif]-->
+</html>

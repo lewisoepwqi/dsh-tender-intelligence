@@ -1,0 +1,11 @@
+- insert:
+    - id: tender-intelligence
+      name: 'dsh-tender-intelligence'
+      config:
+        enabled: true
+        configDir: '/home/lewis/coding/dsh-tender-intelligence/config/examples'
+        dataDir: '/home/lewis/coding/dsh-tender-intelligence/.runtime/dsh-plugin-data'
+    - id: ti-runtime-probe
+      name: '@local/dsh-ti-runtime-probe'
+      config:
+        evidencePath: '/home/lewis/coding/dsh-tender-intelligence/.runtime/evidence/dsh-tender-runtime.json'

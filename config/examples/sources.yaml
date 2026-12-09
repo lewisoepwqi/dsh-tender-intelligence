@@ -1,0 +1,58 @@
+version: 1
+sources:
+  - id: ccgp
+    name: 中国政府采购网
+    type: government_procurement
+    adapter: ccgp
+    baseUrl: https://www.ccgp.gov.cn
+    searchUrl: https://search.ccgp.gov.cn/bxsearch
+    allowedHosts: [www.ccgp.gov.cn, search.ccgp.gov.cn]
+    originalPublisher: true
+    authority: statutory_publisher
+    enabled: false
+    accessReview:
+      status: approved_for_conservative_public_poc
+      reviewedAt: '2026-12-09'
+      robots: not_found
+      note: 普通公开页面实测可达；未发现匿名通用 API；每次在线运行仍检查 robots。
+    request:
+      intervalMs: 1500
+      timeoutMs: 30000
+      maxBytes: 3000000
+  - id: csg
+    name: 中国南方电网供应链统一服务平台
+    type: central_state_enterprise
+    adapter: csg
+    baseUrl: https://www.bidding.csg.cn
+    listUrl: https://www.bidding.csg.cn/zbgg/index.jhtml
+    allowedHosts: [www.bidding.csg.cn]
+    originalPublisher: true
+    authority: buyer_platform
+    enabled: false
+    accessReview:
+      status: approved_for_conservative_public_poc
+      reviewedAt: '2026-12-09'
+      robots: not_found
+      note: 静态公开公告实测可达；服务条款仍需持续核查；每次在线运行仍检查 robots。
+    request:
+      intervalMs: 1500
+      timeoutMs: 30000
+      maxBytes: 3000000
+  - id: ceb
+    name: 中国招标投标公共服务平台
+    type: tender_aggregation
+    adapter: authorized_api_only
+    baseUrl: https://www.cebpubservice.com
+    allowedHosts: []
+    originalPublisher: true
+    authority: statutory_publisher
+    enabled: false
+    accessReview:
+      status: forbidden_by_robots
+      reviewedAt: '2026-12-09'
+      robots: disallow_all
+      note: 仅可在完成官方合同与授权后通过独立 API 适配器启用。
+    request:
+      intervalMs: 5000
+      timeoutMs: 30000
+      maxBytes: 1000000

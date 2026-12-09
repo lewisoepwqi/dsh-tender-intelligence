@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { loadConfig } from '../core/config.mjs'
+import { openStore } from '../core/store.mjs'
+import { runFixtureReplay } from '../core/runner.mjs'
+import { runOnlineDiscovery } from '../core/online.mjs'
+import { runLegacyExcelImport } from '../core/manual-import.mjs'
+import { exportRun } from '../core/exporters.mjs'
+import { errorInfo } from '../core/util.mjs'
+import { parseOptions } from './options.mjs'
+
+const execute = promisify(execFile)
+const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
+
+function paths(args) {
+  const defaultConfig = existsSync(join(process.cwd(), 'config/business/target-profiles.yaml'))
+    ? join(process.cwd(), 'config/business')
+    : join(packageRoot, 'config/examples')
+  const configDir = resolve(args['config-dir'] ?? process.env.TI_CONFIG_DIR ?? defaultConfig)
+  const dataDir = resolve(args['data-dir'] ?? process.env.TI_DATA_HOME ?? join(homedir(), '.local', 'share', 'dsh-tender-intelligence'))
+  const outputDir = resolve(args['output-dir'] ?? join(dataDir, 'exports'))
+  return { configDir, dataDir, outputDir }
+}
+
+function print(value) {
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
+}
+
+async function canonicalFromWorkbook(task, args, dataDir) {
+  if (args.canonical) return resolve(args.canonical)
+  const python = args.python ?? process.env.TI_PYTHON ?? 'python3'
+  const output = join(dataDir, 'imports', 'legacy-canonical.json')
+  await execute(python, [join(packageRoot, 'tools/legacy_excel.py'), 'import', task.sourceWorkbook, output], { cwd: packageRoot, maxBuffer: 20 * 1024 * 1024 })
+  return output
+}
+
+async function main() {
+  const args = parseOptions(process.argv.slice(2))
+  const command = args._[0]
+  if (!command || args.help) {
+    print({
+      usage: [
+        'dsh-tender-intelligence validate-config [--config-dir PATH]',
+        'dsh-tender-intelligence run --task ID [--online] [--canonical PATH] [--config-dir PATH] [--data-dir PATH] [--output-dir PATH]',
+        'dsh-tender-intelligence export --run-id ID [--output-dir PATH]',
+        'dsh-tender-intelligence status [--data-dir PATH]',
+        'dsh-tender-intelligence reviews [--limit N] [--data-dir PATH]',
+        'dsh-tender-intelligence sources [--config-dir PATH]',
+      ],
+      note: 'Online collection requires enabled task/source configuration. No scheduler is installed by this CLI.',
+    })
+    return
+  }
+  const { configDir, dataDir, outputDir } = paths(args)
+  const config = await loadConfig(configDir)
+  if (command === 'validate-config') {
+    print({ status: 'valid', configHash: config.configHash, sources: config.sources.size, tasks: config.tasks.size, outputProfiles: config.outputs.size, targetProfileVersion: config.targetProfiles.version })
+    return
+  }
+  if (command === 'sources') {
+    print([...config.sources.values()].map(source => ({ id: source.id, name: source.name, adapter: source.adapter, enabled: source.enabled, status: source.status ?? source.accessReview?.status, historicalReferenceCount: source.historicalReferenceCount })))
+    return
+  }
+  const store = openStore(join(dataDir, 'intelligence.sqlite'), join(dataDir, 'snapshots'))
+  try {
+    if (command === 'status') {
+      const tables = ['raw_documents', 'manual_records', 'projects', 'procurement_rounds', 'lots', 'notices', 'bid_records', 'match_results', 'review_items', 'export_records', 'collection_runs']
+      print({
+        counts: Object.fromEntries(tables.map(table => [table, store.count(table)])),
+        recentRuns: store.db.prepare('SELECT run_id,task_id,status,started_at,finished_at,summary_json FROM collection_runs ORDER BY started_at DESC LIMIT 10').all().map(run => ({ ...run, summary: JSON.parse(run.summary_json), summary_json: undefined })),
+      })
+      return
+    }
+    if (command === 'reviews') {
+      const limit = Math.min(100, Math.max(1, Number(args.limit ?? 20)))
+      print(store.db.prepare("SELECT * FROM review_items WHERE status='open' ORDER BY created_at DESC LIMIT ?").all(limit).map(item => ({ ...item, details: JSON.parse(item.details_json), details_json: undefined })))
+      return
+    }
+    if (command === 'export') {
+      if (!args['run-id']) throw new Error('MISSING_ARGUMENT: --run-id')
+      print(exportRun({ store, config, runId: args['run-id'], outputDir }))
+      return
+    }
+    if (command !== 'run') throw new Error(`UNKNOWN_COMMAND: ${command}`)
+    const task = config.tasks.get(args.task)
+    if (!task) throw new Error(`TASK_NOT_FOUND: ${args.task}`)
+    let result
+    if (task.type === 'fixture_replay') result = await runFixtureReplay({ store, config, task, workspaceRoot: packageRoot })
+    else if (task.type === 'online_discovery') {
+      if (!args.online) throw new Error('ONLINE_CONFIRMATION_REQUIRED: pass --online after reviewing enabled sources')
+      result = await runOnlineDiscovery({ store, config, task })
+    } else if (task.type === 'legacy_excel_import') result = await runLegacyExcelImport({ store, config, task, canonicalPath: await canonicalFromWorkbook(task, args, dataDir) })
+    else throw new Error(`TASK_TYPE_NOT_IMPLEMENTED: ${task.type}`)
+    const exports = exportRun({ store, config, runId: result.runId, outputDir })
+    print({ ...result, exports })
+    if (result.summary.status === 'failed') process.exitCode = 1
+    else if (result.summary.status === 'completed_with_errors') process.exitCode = 2
+  } finally {
+    store.close()
+  }
+}
+
+main().catch(error => {
+  process.stderr.write(`${JSON.stringify(errorInfo(error), null, 2)}\n`)
+  process.exitCode = 1
+})

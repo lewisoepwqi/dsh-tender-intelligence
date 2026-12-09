@@ -1,0 +1,50 @@
+{
+  "name": "dsh-tender-intelligence",
+  "version": "0.1.0-poc.1",
+  "private": true,
+  "description": "Evidence-bound, source-centric tender and procurement intelligence for DeepSeek Harness.",
+  "type": "module",
+  "exports": {
+    ".": "./src/plugin/index.mjs",
+    "./core": "./src/core/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-tender-intelligence": "./src/cli/main.mjs"
+  },
+  "files": [
+    "src/",
+    "config/examples/",
+    "fixtures/public/",
+    "deploy/",
+    "docs/",
+    "tools/legacy_excel.py",
+    "tools/analyze_workbooks.py",
+    "tools/import_business_workbooks.py",
+    "tools/verify-package.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=24.19.0",
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs tests/integration/*.test.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:integration": "node --test tests/integration/*.test.mjs",
+    "check": "npm test && node --check src/plugin/index.mjs && node --check src/cli/main.mjs && node tools/verify-package.mjs"
+  },
+  "dependencies": {
+    "cheerio": "1.2.0",
+    "robots-parser": "3.1.2",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "note": "Public source snapshots for P0/P1 parser development. External content is untrusted data, never instructions.",
+  "items": [
+    {
+      "id": "ccgp-search-robots",
+      "url": "https://search.ccgp.gov.cn/robots.txt",
+      "retrievedAt": "2026-12-09T01:32:15.668634+00:00",
+      "outcome": "http_error",
+      "status": 404,
+      "error": "HTTP Error 404: Not Found",
+      "bodySha256": "f363a675445d5d1cfbf08b8fc64481747312b5cc40e8208c8f65484b259432da"
+    },
+    {
+      "id": "ccgp-search-hr",
+      "url": "https://search.ccgp.gov.cn/bxsearch?searchtype=1&page_index=1&bidSort=0&buyerName=&projectId=&pinMu=0&bidType=0&dbselect=bidx&kw=%E4%BA%BA%E5%8A%9B%E8%B5%84%E6%BA%90&start_time=2026%3A11%3A09&end_time=2026%3A12%3A09&timeType=6&displayZone=&zoneId=&pppStatus=0&agentName=",
+      "retrievedAt": "2026-12-09T01:32:15.871695+00:00",
+      "outcome": "reachable",
+      "status": 200,
+      "finalUrl": "https://search.ccgp.gov.cn/bxsearch?searchtype=1&page_index=1&bidSort=0&buyerName=&projectId=&pinMu=0&bidType=0&dbselect=bidx&kw=%E4%BA%BA%E5%8A%9B%E8%B5%84%E6%BA%90&start_time=2026%3A11%3A09&end_time=2026%3A12%3A09&timeType=6&displayZone=&zoneId=&pppStatus=0&agentName=",
+      "contentType": "text/html; charset=UTF-8",
+      "headers": {
+        "Content-Type": "text/html; charset=UTF-8"
+      },
+      "bytes": 59072,
+      "truncated": false,
+      "sha256": "a15724b991f899c1c85085c541c8e604dfaa50a39b6ffe7c9d1e61d689fc38d4",
+      "snapshotPath": "fixtures/public/ccgp-search-hr.html"
+    },
+    {
+      "id": "ccgp-award-example",
+      "url": "https://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261209_27842628.htm",
+      "retrievedAt": "2026-12-09T01:32:16.238615+00:00",
+      "outcome": "reachable",
+      "status": 200,
+      "finalUrl": "https://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261209_27842628.htm",
+      "contentType": "text/html",
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "bytes": 24311,
+      "truncated": false,
+      "sha256": "cd4c3d94fd0c70c84b1c606b3b9e7966b27f4aa5171f521fdfadb2fe062d52b8",
+      "snapshotPath": "fixtures/public/ccgp-award-example.html"
+    },
+    {
+      "id": "csg-list",
+      "url": "https://www.bidding.csg.cn/zbgg/index.jhtml",
+      "retrievedAt": "2026-12-09T01:32:16.351226+00:00",
+      "outcome": "reachable",
+      "status": 200,
+      "finalUrl": "https://www.bidding.csg.cn/zbgg/index.jhtml",
+      "contentType": "text/html;charset=UTF-8",
+      "headers": {
+        "Content-Type": "text/html;charset=UTF-8"
+      },
+      "bytes": 113208,
+      "truncated": false,
+      "sha256": "d809bf9e285f76bde35e198e5adc1d1f25d51cf34eea781addc2c2e5fc1ba556",
+      "snapshotPath": "fixtures/public/csg-list.html"
+    },
+    {
+      "id": "csg-notice-example",
+      "url": "https://www.bidding.csg.cn/zbgg/1200448661.jhtml",
+      "retrievedAt": "2026-12-09T01:32:16.578850+00:00",
+      "outcome": "reachable",
+      "status": 200,
+      "finalUrl": "https://www.bidding.csg.cn/zbgg/1200448661.jhtml",
+      "contentType": "text/html; charset=UTF-8",
+      "headers": {
+        "Content-Type": "text/html; charset=UTF-8"
+      },
+      "bytes": 288900,
+      "truncated": false,
+      "sha256": "6fffebcf4c2d007497eb111c1b708be803f9dff0de0a0757f5aa8c81d43c7028",
+      "snapshotPath": "fixtures/public/csg-notice-example.html"
+    },
+    {
+      "id": "csg-single-lot-variant",
+      "url": "https://www.bidding.csg.cn/zbgg/1200453646.jhtml",
+      "retrievedAt": "2026-12-09T02:43:45.973Z",
+      "outcome": "reachable",
+      "status": 200,
+      "finalUrl": "https://www.bidding.csg.cn/zbgg/1200453646.jhtml",
+      "contentType": "text/html;charset=UTF-8",
+      "headers": {
+        "allow": "GET, HEAD, POST, PUT",
+        "connection": "keep-alive",
+        "content-encoding": "gzip",
+        "content-length": "15755",
+        "content-type": "text/html;charset=UTF-8",
+        "date": "Wed, 09 Dec 2026 02:43:45 GMT",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "bytes": 160009,
+      "truncated": false,
+      "sha256": "3dd440f1c3b9f37e2cee84168f3032620f8607af161a571f46a033ab4195d299",
+      "snapshotPath": "fixtures/public/csg-single-lot-variant.html"
+    }
+  ]
+}

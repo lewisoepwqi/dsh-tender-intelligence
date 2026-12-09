@@ -1,0 +1,12 @@
+# EXAMPLE ONLY — review paths, user, timezone and task before installation.
+[Unit]
+Description=Run DSH Tender Intelligence daily
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+Persistent=true
+RandomizedDelaySec=10min
+Unit=dsh-tender-intelligence.service
+
+[Install]
+WantedBy=timers.target

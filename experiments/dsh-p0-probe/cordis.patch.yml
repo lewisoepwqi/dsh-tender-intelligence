@@ -1,0 +1,5 @@
+- insert:
+    - id: ti-p0-probe
+      name: '@local/dsh-ti-p0-probe'
+      config:
+        evidencePath: './.runtime/evidence/p0-headless.json'

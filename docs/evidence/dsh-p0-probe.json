@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-09T01:27:59.808Z",
+  "dsh": "0.2.2-rc.5",
+  "node": "v24.19.0",
+  "isolatedDshHome": true,
+  "results": {
+    "pluginInstallAndActivation": "passed",
+    "toolRegistryAndRealExecution": "passed",
+    "toolCanonicalValue": { "echo": "runtime-ok" },
+    "toolsPreExecuteHook": "passed",
+    "skillRegisterAndGet": "passed",
+    "sqliteInsertAndQuery": "passed",
+    "headlessModelCompletion": "blocked_missing_DEEPSEEK_API_KEY",
+    "headlessExitCode": 1,
+    "subagentRuntime": "not_tested_missing_model_credential",
+    "scheduleInHeadlessProfile": false
+  },
+  "rawEvidence": ".runtime/evidence/p0-headless-final.json and p0-headless-process.json (local, sanitized)"
+}

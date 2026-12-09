@@ -1,0 +1,82 @@
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { parse } from 'yaml'
+import { stableHash } from './util.mjs'
+
+const REQUIRED = ['sources.yaml', 'target-profiles.yaml', 'output-profiles.yaml', 'tasks.yaml', 'rule-pack.yaml']
+const ADAPTERS = new Set(['ccgp', 'csg', 'static-html', 'authorized_api_only', 'unassigned', 'manual'])
+
+function assert(condition, message) {
+  if (!condition) throw new Error(`CONFIG_INVALID: ${message}`)
+}
+
+function normalizeTargets(raw) {
+  if (Array.isArray(raw.profiles)) {
+    const modules = raw.profiles.flatMap(profile => (profile.modules ?? [{
+      id: profile.id,
+      profileId: profile.id,
+      primaryModule: profile.name,
+      moduleName: profile.name,
+      definition: profile.description,
+      keywords: profile.positiveTerms ?? [],
+      broadTerms: profile.broadTerms ?? [],
+      serviceTerms: profile.serviceTerms ?? [],
+      excludeTerms: profile.excludeTerms ?? [],
+    }]).map(module => ({ ...module, profileId: profile.id })))
+    return { ...raw, version: raw.version ?? 'example-profiles-v1', modules }
+  }
+  assert(Array.isArray(raw.modules) && raw.modules.length > 0, 'target-profiles requires profiles[] or modules[]')
+  return {
+    ...raw,
+    profiles: [{ id: raw.version, name: raw.version, enabled: true }],
+  }
+}
+
+export async function loadConfig(configDir) {
+  const root = resolve(configDir)
+  const documents = {}
+  for (const name of REQUIRED) {
+    const text = await readFile(resolve(root, name), 'utf8')
+    documents[name] = parse(text)
+  }
+  const sourceDoc = documents['sources.yaml']
+  const outputDoc = documents['output-profiles.yaml']
+  const taskDoc = documents['tasks.yaml']
+  assert(Array.isArray(sourceDoc.sources), 'sources must be an array')
+  assert(Array.isArray(outputDoc.profiles), 'output profiles must be an array')
+  assert(Array.isArray(taskDoc.tasks), 'tasks must be an array')
+  const sources = new Map(sourceDoc.sources.map(source => {
+    assert(source.id && source.name && source.adapter, 'source id/name/adapter required')
+    assert(ADAPTERS.has(source.adapter), `unknown source adapter ${source.adapter}`)
+    assert(!sourcesHasDuplicate(sourceDoc.sources, source.id), `duplicate source ${source.id}`)
+    return [source.id, source]
+  }))
+  const outputs = new Map(outputDoc.profiles.map(output => {
+    assert(output.id && output.adapter, 'output id/adapter required')
+    return [output.id, output]
+  }))
+  const targetProfiles = normalizeTargets(documents['target-profiles.yaml'])
+  const profileIds = new Set([targetProfiles.version, ...targetProfiles.profiles.map(profile => profile.id)])
+  const tasks = new Map(taskDoc.tasks.map(task => {
+    assert(task.id && task.type, 'task id/type required')
+    for (const sourceId of task.sources ?? []) assert(sources.has(sourceId), `task ${task.id} unknown source ${sourceId}`)
+    for (const outputId of task.outputProfiles ?? []) assert(outputs.has(outputId), `task ${task.id} unknown output ${outputId}`)
+    for (const profileId of task.targetProfiles ?? []) assert(profileIds.has(profileId), `task ${task.id} unknown target profile ${profileId}`)
+    return [task.id, task]
+  }))
+  const configHash = stableHash(documents)
+  return {
+    root,
+    configHash,
+    sources,
+    outputs,
+    tasks,
+    targetProfiles,
+    rules: documents['rule-pack.yaml'],
+    raw: documents,
+  }
+}
+
+function sourcesHasDuplicate(sources, id) {
+  return sources.filter(source => source.id === id).length > 1
+}

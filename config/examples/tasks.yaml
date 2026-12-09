@@ -1,0 +1,30 @@
+version: 1
+tasks:
+  - id: public-fixture-smoke
+    type: fixture_replay
+    enabled: true
+    sources: [ccgp, csg]
+    targetProfiles: [management-consulting, ai-knowledge-digital]
+    outputProfiles: [generic-jsonl, collection-report-md, daily-opportunities-md]
+    fixtures:
+      - fixtures/public/ccgp-award-example.html
+      - fixtures/public/csg-notice-example.html
+    overlapHours: 24
+    maxDurationSeconds: 120
+  - id: daily-public-discovery
+    type: online_discovery
+    enabled: false
+    sources: [ccgp, csg]
+    targetProfiles: [management-consulting, ai-knowledge-digital]
+    outputProfiles: [generic-jsonl, collection-report-md, daily-opportunities-md]
+    keywords: [人力资源咨询, 薪酬体系, 组织架构, 知识管理, 智能体]
+    lookbackHours: 30
+    overlapHours: 6
+    maxPagesPerSource: 1
+    maxDetailsPerSource: 30
+    maxDurationSeconds: 600
+    timeZone: Asia/Shanghai
+    schedule:
+      mode: external_only
+      cron: '15 1 * * *'
+      note: 示例配置不自动安装 systemd/cron；需人工批准并显式启用。

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "command": "npm run check",
+  "observedAt": "2026-12-09",
+  "version": "0.1.0-poc.1",
+  "tests": 30,
+  "passed": 30,
+  "failed": 0,
+  "skipped": 0,
+  "durationMs": 23490.166692,
+  "packageVerification": "valid",
+  "coverageNote": "Executable assertions, not business precision/recall. Includes real public snapshots, controlled HTTP, DSH runtime, user-owned Excel integration, lot-context isolation, administrative-noise suppression and lossless DSH tool output. Live public results are reported separately.",
+  "packaging": {
+    "installedFromTarball": true,
+    "packageIsSymlink": false,
+    "fixturePresent": true,
+    "legacyAdapterPresent": true,
+    "dshToolExecutionPassed": true,
+    "runtimeSkillLoaded": true
+  }
+}

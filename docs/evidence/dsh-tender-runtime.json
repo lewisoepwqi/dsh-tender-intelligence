@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-09T02:33:23.661Z",
+  "dsh": "0.2.2-rc.5",
+  "profile": "ti-runtime",
+  "tool": "tender_run",
+  "isError": false,
+  "runStatus": "completed",
+  "documentsSucceeded": 2,
+  "projectsNew": 0,
+  "noticesNew": 0,
+  "lotsNew": 0,
+  "exportCount": 14,
+  "skillLoaded": true,
+  "note": "Second real DSH tool execution; idempotent business records. Headless model task separately remained blocked by missing credential."
+}

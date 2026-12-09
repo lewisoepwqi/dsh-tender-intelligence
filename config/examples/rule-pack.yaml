@@ -1,0 +1,32 @@
+version: 1
+id: generic-core-rules
+status: active
+rules:
+  - id: evidence-required
+    scope: normalized_field
+    severity: error
+  - id: unknown-money-not-zero
+    scope: money
+    severity: error
+  - id: lot-amount-semantics
+    scope: money
+    severity: error
+  - id: amount-over-100m-review
+    scope: money
+    severity: warning
+    thresholdCny: '100000000'
+  - id: unresolved-project-identity
+    scope: project
+    severity: review
+legacyExcelCandidateRules:
+  status: verified_in_business_config_not_generic_example
+  items:
+    - 客户是否使用完整名称
+    - 项目名称是否完整包含客户全称
+    - 分标包录入时是否填写标包号
+    - 中标结果公告是否填写项目中标类型
+    - 亿元以上金额是否需要重点核验
+    - 中标候选人记录是否填写排名
+    - 单一候选人是否符合现有默认排名规则
+    - 中标结果公告是否填写中标金额
+    - 投标结果为中标的竞对记录是否填写报价

@@ -1,0 +1,7 @@
+- insert:
+    - id: tender-intelligence
+      name: dsh-tender-intelligence
+      config:
+        enabled: true
+        configDir: /home/lewis/coding/dsh-tender-intelligence/config/business
+        dataDir: /home/lewis/coding/dsh-tender-intelligence/.runtime/tender-business-data
