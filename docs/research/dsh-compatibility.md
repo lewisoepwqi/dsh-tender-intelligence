@@ -18,6 +18,15 @@
 - 客户端 bundle 使用 DSH lazy-CJS 工厂格式，并需在锁定版本上验证。
 - Schedule 投递成功只表示消息进入 Session，不代表业务执行完成。
 - 当前 Qwen 模型在 PTC 预设下不兼容；页面创建的 Session 使用 `minimal` 原生工具预设。
+- 插件补丁新增配置行必须使用 `insert`；裸行只用于覆盖已存在的条目。
+- 插件访问服务前必须在 `inject` 中声明；未声明访问会抛错。`subagents`、`agents`、`sessionPersistence` 在 web profile 的宿主层可用。
+- `startActivation` 要求精确在线的父 Agent；空闲会话可以作父级，伪造实例返回 `UNAUTHORIZED`。
+- `maxDepth` 是绝对深度：根为 0，直接子级为 1；给子级设 `0` 会拒绝子级本身。
+- 子会话头部记录 `parentSession`、`agentPreset`、`origin` 和 `delegationDepth`；会话日志为 zstd 压缩 JSONL。
+- `subagent/end` 不携带用量；子会话用量只出现在其 `assistant/message` 事件的 `usage` 字段。
+- 宿主层注册的工具对所有预设可见；预设内可注册同名工具遮蔽全局工具。工具越多，子会话输入越大（实测由此前的约 600 增至约 2.0k–2.4k tokens）。
+- `structured_output` 要求合法 JSON；非法参数以 `stopReason: error` 结束且 `diagnostic` 可能为空，需要有限重试。
+- `agentOptions.maxTokens` 精确限制单次子会话输出；抽取 3000、复核 1200、分诊 1200 为实测起点。
 
 ## 验证建议
 

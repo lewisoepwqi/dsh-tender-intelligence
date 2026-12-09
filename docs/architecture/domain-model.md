@@ -96,6 +96,7 @@
 ## 9. Agent 检索运行
 
 - `AgentSearchRun` 保存 `searchId`、关联 CollectionRun、预算、消耗和逐轮 trace；不把估算 Token 当账单。
+- `AgentSearchDelegation` 记录一次子 Agent 派发：角色、预设、子会话 id、状态、停止原因、提示词与结果哈希、上报用量；不保存提示词和页面正文。
 - 检索计划来自启用画像、已批准来源和跟踪队列；每次查询必须记录改写原因。
 - 抓取页面先写不可变 RawDocument；Agent 抽取逐字段 quote 校验通过后才能入库，且保持 `agent_inferred`。
 - 聚合站只作线索，不能成为已验证事实；新网站只能进入 SourceCandidate。

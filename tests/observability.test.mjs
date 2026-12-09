@@ -9,7 +9,7 @@ import { openStore } from '../src/core/store.mjs'
 import { runFixtureReplay } from '../src/core/runner.mjs'
 import { exportRunObserved } from '../src/core/metrics.mjs'
 import { classifyFailure } from '../src/core/metrics.mjs'
-import { MIGRATIONS } from '../src/core/schema.mjs'
+import { MIGRATIONS, SCHEMA_VERSION } from '../src/core/schema.mjs'
 
 const root = new URL('../', import.meta.url).pathname
 
@@ -91,7 +91,7 @@ test('failure classes separate fetch, parse, ingest, snapshot and config errors'
   assert.equal(classifyFailure(error('SOMETHING_NEW')), 'unknown')
 })
 
-test('a v2 database migrates to v5 without losing run or source rows', async () => {
+test('a v2 database migrates to the current version without losing run or source rows', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ti-migrate-v4-'))
   const dbPath = join(dir, 'intelligence.sqlite')
   const v2 = new DatabaseSync(dbPath)
@@ -103,7 +103,7 @@ test('a v2 database migrates to v5 without losing run or source rows', async () 
   v2.close()
   const v4 = openStore(dbPath, join(dir, 'snapshots'))
   try {
-    assert.equal(v4.db.prepare('PRAGMA user_version').get().user_version, 5)
+    assert.equal(v4.db.prepare('PRAGMA user_version').get().user_version, SCHEMA_VERSION)
     assert.equal(v4.count('collection_runs'), 1)
     assert.equal(v4.count('sources'), 1)
     const run = v4.get('collection_runs', 'run_id', 'run_v2')
@@ -113,6 +113,7 @@ test('a v2 database migrates to v5 without losing run or source rows', async () 
     assert.ok(columns.includes('ingested_count') && columns.includes('duration_ms') && columns.includes('failure_class'))
     assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='project_fts'").get())
     assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='agent_search_runs'").get())
+    assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE name='agent_search_delegations'").get())
   } finally {
     v4.close()
   }

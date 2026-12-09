@@ -101,7 +101,13 @@ window.__ModuleLoader__.load({
 
     const AGENT_SEARCH_STATUS_LABELS = {
       queued: '排队中', running: '运行中', completed: '已完成', completed_with_errors: '完成（有错误）',
-      failed: '失败', interrupted: '已中断',
+      failed: '失败', interrupted: '已中断', aborted: '已中止', skipped: '已跳过',
+    }
+    const DELEGATION_ROLE_LABELS = { searcher: '分诊', extractor: '抽取', reviewer: '复核' }
+
+    function delegationStatusBadge(status) {
+      const tone = status === 'completed' ? 'good' : ['running', 'interrupted', 'skipped'].includes(status) ? 'warn' : status ? 'bad' : ''
+      return h('span', { className: `badge ${tone}` }, AGENT_SEARCH_STATUS_LABELS[status] ?? status ?? '状态未知')
     }
 
     function agentSearchStatusBadge(status) {
@@ -121,10 +127,38 @@ window.__ModuleLoader__.load({
         ['详情抓取（实际 / 上限）', `${agentSearchValue(usage.detailFetches)} / ${agentSearchValue(budget?.maxDetailFetches)}`],
         ['迭代轮数（实际 / 上限）', `${agentSearchValue(usage.iterations)} / ${agentSearchValue(budget?.maxIterations)}`],
         ['估算 Token（实际 / 上限）', `${agentSearchValue(usage.tokensEstimated)} / ${agentSearchValue(budget?.maxTokens)}`],
+        ['子 Agent 派发（实际 / 上限）', `${agentSearchValue(usage.childSpawns)} / ${agentSearchValue(budget?.maxChildSpawns)}`],
+        ['子 Agent Token（上报 / 上限）', `${agentSearchValue(usage.childTokensReported?.totalTokens)} / ${agentSearchValue(budget?.maxChildTokens)}`],
         ['时长（秒）', `${agentSearchValue(durationSeconds)} / ${agentSearchValue(budget?.maxDurationSeconds)}`],
         ['跟踪预算占比', `${agentSearchValue(budget?.trackingShare)}%`],
       ]
       return h('div', { className: 'agent-budget' }, items.map(([label, value]) => h('div', { key: label }, h('span', null, label), value)))
+    }
+
+    function AgentSearchDelegations({ delegations }) {
+      const byRole = delegations?.byRole ?? []
+      const recent = delegations?.recent ?? []
+      if (!byRole.length && !recent.length) return h('p', { className: 'muted small' }, '本次运行没有子 Agent 派发记录。')
+      return h('div', null,
+        delegations?.reviewFailed ? h('div', { className: 'notice', role: 'status' }, '有页面未完成独立复核，相关结果保持未复核状态，需人工复核。') : null,
+        h('div', { className: 'agent-budget' }, byRole.map(entry => h('div', { key: entry.role },
+          h('span', null, `${DELEGATION_ROLE_LABELS[entry.role] ?? entry.role}（共 ${entry.total} 次）`),
+          `成功 ${entry.completed ?? 0} · 失败 ${entry.failed ?? 0} · 中止 ${entry.aborted ?? 0} · 中断 ${entry.interrupted ?? 0}`,
+          h('span', null, `上报 Token：${agentSearchValue(entry.totalTokens)}${entry.missingUsage ? ` · 用量缺失 ${entry.missingUsage} 次` : ''}`),
+        ))),
+        h('div', { className: 'agent-trace' }, recent.map(row => h('article', { className: 'agent-trace-entry', key: row.delegationId },
+          h('div', { className: 'spread' },
+            h('strong', null, `${DELEGATION_ROLE_LABELS[row.role] ?? row.role} · ${row.preset}`),
+            delegationStatusBadge(row.status),
+          ),
+          h('dl', null,
+            h('dt', null, '子会话'), h('dd', null, row.childSessionId ?? '未创建'),
+            h('dt', null, '停止原因'), h('dd', null, agentSearchValue(row.stopReason)),
+            h('dt', null, '上报 Token'), h('dd', null, row.usage ? `${row.usage.totalTokens ?? '—'}（输入 ${row.usage.inputTokens ?? '—'} / 输出 ${row.usage.outputTokens ?? '—'}）` : '未上报'),
+            row.error ? h('dt', null, '错误') : null, row.error ? h('dd', null, `${row.error.code ?? '错误'}：${row.error.message ?? ''}`) : null,
+          ),
+        ))),
+      )
     }
 
     function AgentSearchTrace({ trace }) {
@@ -294,7 +328,7 @@ window.__ModuleLoader__.load({
           },
             h('span', { className: 'spread' }, h('strong', null, run.searchId), agentSearchStatusBadge(run.status)),
             h('span', { className: 'agent-run-meta small muted' }, `runId：${run.runId ?? '未知'} · 创建时间：${projectDate(run.createdAt)}`),
-            h('span', { className: 'small muted' }, `实际消耗：搜索 ${agentSearchValue(run.spent?.searchRequests)} · 详情 ${agentSearchValue(run.spent?.detailFetches)} · 迭代 ${agentSearchValue(run.spent?.iterations)} · 估算 Token ${agentSearchValue(run.spent?.tokensEstimated)}`),
+            h('span', { className: 'small muted' }, `实际消耗：搜索 ${agentSearchValue(run.spent?.searchRequests)} · 详情 ${agentSearchValue(run.spent?.detailFetches)} · 迭代 ${agentSearchValue(run.spent?.iterations)} · 估算 Token ${agentSearchValue(run.spent?.tokensEstimated)} · 子 Agent ${agentSearchValue(run.spent?.childSpawns)} 次`),
           )),
         ),
         selected ? h('section', { className: 'card', 'aria-busy': statusLoading },
@@ -306,7 +340,9 @@ window.__ModuleLoader__.load({
           ),
           h('h3', null, '预算与实际消耗'),
           h(AgentSearchUsage, { budget: selected.budget, spent: selected.spent }),
-          h('p', { className: 'small muted' }, 'Token 为估算值，不是账单；实际执行由 DSH Session 异步推进。'),
+          h('p', { className: 'small muted' }, 'Token 为估算值，不是账单；子 Agent 用量由模型上报，同样不是账单。实际执行由 DSH Session 异步推进。'),
+          h('h3', null, '子 Agent 派发与复核状态'),
+          h(AgentSearchDelegations, { delegations: selected.delegations }),
           h('h3', null, '每轮执行 trace'),
           statusError ? h('div', { className: 'error agent-inline-error', role: 'alert' }, `状态刷新失败：${statusError}`) : null,
           h(AgentSearchTrace, { trace: selectedTrace }),

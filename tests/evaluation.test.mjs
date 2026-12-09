@@ -78,7 +78,7 @@ test('replay evaluation writes JSON and Markdown with measured engineering metri
   assert.equal(report.dataset.sampleCount, 5)
   assert.equal(report.dataset.attemptedCount, 5)
   assert.match(report.code.codeHash, /^[a-f0-9]{64}$/)
-  assert.equal(report.code.packageVersion, '0.1.0')
+  assert.equal(report.code.packageVersion, JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version)
   assert.equal(report.metrics.acquisition.successRate.status, 'measured')
   assert.equal(report.metrics.acquisition.successRate.value, 1)
   assert.equal(report.metrics.acquisition.originalSourceVerificationRate.value, 1)

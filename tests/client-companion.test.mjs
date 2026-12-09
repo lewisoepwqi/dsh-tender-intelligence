@@ -192,6 +192,12 @@ test('the Agent search tab uses the run APIs and keeps asynchronous submission h
 test('Agent search lists runs, budget usage and every trace field without duplicating budget editing', () => {
   const source = readFileSync(new URL('../src/client/client.js', import.meta.url), 'utf8')
   assert.ok(source.includes("api('agent-search/runs')"))
+  assert.ok(source.includes('AgentSearchDelegations'))
+  assert.ok(source.includes('子 Agent 派发（实际 / 上限）'))
+  assert.ok(source.includes('子 Agent Token（上报 / 上限）'))
+  assert.ok(source.includes('有页面未完成独立复核'))
+  assert.ok(source.includes('delegationStatusBadge'))
+  assert.ok(source.includes("reviewer: '复核'"))
   assert.ok(source.includes('run.searchId'))
   assert.ok(source.includes('run.runId'))
   assert.ok(source.includes('run.createdAt'))

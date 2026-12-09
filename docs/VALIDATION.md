@@ -9,7 +9,7 @@ npm test
 npm run check
 ```
 
-默认结果：164 通过、3 个可选 Excel 集成测试跳过；显式设置 `TI_LEGACY_EXCEL_TEMPLATE`、`TI_LEGACY_MANUAL_WORKBOOK` 和 `TI_PYTHON` 后 167/167 通过，包校验通过。
+默认结果：188 通过、3 个可选 Excel 集成测试跳过；显式设置 `TI_LEGACY_EXCEL_TEMPLATE`、`TI_LEGACY_MANUAL_WORKBOOK` 和 `TI_PYTHON` 后 191/191 通过，包校验通过。
 
 覆盖范围：
 
@@ -21,7 +21,8 @@ npm run check
 - 项目筛选、中文全文搜索、详情和导出。
 - Agent 预算、trace、原文归属、逐字段 quote 和聚合站拒绝。
 - DSH 工具 lossless JSON、认证 API 和租约恢复。
-- Schema v1→v5 迁移、备份、失败回滚和中断恢复。
+- Schema v1→v6 迁移、备份、失败回滚和中断恢复。
+- 子 Agent 预算预留、并发上限、用量回收、缺失用量、截止拒绝、失败分类和派发记录哈希。
 
 ## 真实 DSH Agent
 
@@ -44,6 +45,26 @@ tender_search_start
 - 搜索与运行状态为 `completed`，租约已释放。
 
 该验证证明真实调用链路可行，不代表模型长期稳定性或业务准确率。
+
+## 真实 DSH Agent：多子 Agent 编排
+
+在隔离 DSH `0.2.2-rc.5` 环境中，由页面任务启动一次真实检索，主 Agent 调用 `tender_run_query`：
+
+```text
+tender_search_start
+→ tender_run_query × 4（分诊 → 抓取 → 抽取 → 提交 → 复核）
+→ tender_search_finish
+```
+
+结果：
+
+- 子 Agent 派发 10 次：分诊 1、抽取 5、复核 4，全部 `completed`；无缺失用量。
+- 入库 2 条公告、2 个项目、29 条证据，生成 5 条复核记录。
+- 有一次页面因 `procurementMethod` 的 value 不是 quote 子串被确定性校验拒绝，运行以 `completed_with_errors` 结束；失败没有被静默丢弃。
+- 历史运行中出现过抽取或复核达到输出上限、结构化输出非法 JSON；前者通过校准上限解决，后者重试一次后成功。
+- 页面与 trace 的中文显示已由自动测试覆盖，浏览器验收仍待执行。
+
+该验证只证明编排链路和确定性校验有效，不构成业务准确率结论。
 
 ## 浏览器验收
 

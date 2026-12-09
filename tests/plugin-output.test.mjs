@@ -85,7 +85,7 @@ test('all six DSH tools render lossless JSON and no tool can write human decisio
 
   const { tools } = pluginHarness(dataDir, configDir)
   assert.deepEqual([...tools.keys()].sort(), [
-    'tender_fetch_page', 'tender_import_snapshot', 'tender_propose_source', 'tender_review_list', 'tender_run', 'tender_search_finish', 'tender_search_source', 'tender_search_start', 'tender_search_status', 'tender_semantic_review', 'tender_sources', 'tender_status', 'tender_submit_extraction', 'tender_track_queue',
+    'tender_fetch_page', 'tender_import_snapshot', 'tender_propose_source', 'tender_review_list', 'tender_run', 'tender_run_query', 'tender_search_finish', 'tender_search_source', 'tender_search_start', 'tender_search_status', 'tender_semantic_review', 'tender_sources', 'tender_status', 'tender_submit_extraction', 'tender_track_queue',
   ])
   assert.equal(tools.get('tender_fetch_page').parameters.required.includes('searchId'), true)
   assert.equal(tools.get('tender_submit_extraction').parameters.required.includes('rawDocumentId'), true)

@@ -122,8 +122,8 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
     const controller = getSessionController()
     let session
     try {
-      session = await controller.create({ cwd: packageRoot, agentPreset: 'minimal' })
-      const prompt = `继续已有的招投标 Agent 检索运行 searchId=${plan.searchId}。先调用 tender_search_status 读取预算和 trace，再按 tender-intelligence skill 执行。本次模式=${plan.mode}，项目=${plan.projectId ?? '无'}，允许来源=${plan.sources.map(source => source.id).join(',')}，计划查询=${JSON.stringify(plan.queries)}。${plan.mode === 'project' ? '只围绕该项目补充后续阶段和原始信息，不做无关项目发现。' : '优先检索跟踪中的项目后续公告，再发现新项目。'}每次查询记录改写原因，两轮无增益或预算耗尽即停止。抓取原文后逐字段带 quote 调用 tender_submit_extraction，最后调用 tender_search_finish。不要创建定时任务或外部通知。`
+      session = await controller.create({ cwd: packageRoot, agentPreset: 'tender-lead' })
+      const prompt = `继续已有的招投标 Agent 检索运行 searchId=${plan.searchId}。先调用 tender_search_status 读取预算和 trace，再按 tender-intelligence skill 执行。本次模式=${plan.mode}，项目=${plan.projectId ?? '无'}，允许来源=${plan.sources.map(source => source.id).join(',')}，计划查询=${JSON.stringify(plan.queries)}。${plan.mode === 'project' ? '只围绕该项目补充后续阶段和原始信息，不做无关项目发现。' : '优先检索跟踪中的项目后续公告，再发现新项目。'}每个查询调用一次 tender_run_query，并写明改写原因；两轮无增益或预算耗尽即停止。只有 tender_run_query 返回 SUBAGENTS_UNAVAILABLE 时，才改用 tender_search_source、tender_fetch_page 和 tender_submit_extraction。最后调用 tender_search_finish。不要创建定时任务或外部通知。`
       await controller.prompt({ requestId: newId('web-search'), sessionId: session.sessionId, mode: 'queue', content: [{ type: 'text', text: prompt }] }, new AbortController().signal)
     } catch (error) {
       finishAgentSearch({ store, searchId: plan.searchId, status: 'failed', reason: error.message })

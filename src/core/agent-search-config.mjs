@@ -23,7 +23,7 @@ export async function getAgentSearchConfig({ sourceConfigDir, storeDir }) {
 export async function saveAgentSearchConfig({ sourceConfigDir, storeDir, actor, expectedCurrentVersionId, budget }) {
   if (!actor?.trim()) throw fail('ACTOR_REQUIRED', 'actor is required')
   if (!budget || typeof budget !== 'object' || Array.isArray(budget)) throw fail('AGENT_BUDGET_OBJECT_REQUIRED', 'budget must be an object')
-  const allowed = ['maxSearchRequests', 'maxDetailFetches', 'maxIterations', 'maxTokens', 'maxDurationSeconds', 'trackingShare']
+  const allowed = ['maxSearchRequests', 'maxDetailFetches', 'maxIterations', 'maxTokens', 'maxDurationSeconds', 'trackingShare', 'maxChildSpawns', 'maxConcurrentChildren', 'maxChildTokens']
   for (const key of Object.keys(budget)) if (!allowed.includes(key)) throw fail('AGENT_BUDGET_FIELD_INVALID', key)
   for (const [key, value] of Object.entries(budget)) if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (key === 'trackingShare' ? value > 100 : value < 1)) throw fail('AGENT_BUDGET_VALUE_INVALID', key)
   const resolved = resolveAgentBudget({ rules: { agentSearch: budget } }, budget)

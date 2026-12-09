@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 export const SCHEMA_V1_SQL = `
 CREATE TABLE IF NOT EXISTS sources (
@@ -381,10 +381,30 @@ CREATE TABLE IF NOT EXISTS agent_search_runs (
 );
 `
 
+export const SCHEMA_V6_SQL = `
+CREATE TABLE IF NOT EXISTS agent_search_delegations (
+  delegation_id TEXT PRIMARY KEY,
+  search_id TEXT NOT NULL REFERENCES agent_search_runs(search_id),
+  role TEXT NOT NULL,
+  child_session_id TEXT,
+  preset TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'running',
+  stop_reason TEXT,
+  prompt_sha256 TEXT NOT NULL,
+  result_sha256 TEXT,
+  usage_json TEXT,
+  error_json TEXT,
+  started_at TEXT NOT NULL,
+  finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS agent_search_delegations_search_idx ON agent_search_delegations(search_id, started_at);
+`
+
 export const MIGRATIONS = [
   { version: 1, name: 'baseline', sql: SCHEMA_V1_SQL },
   { version: 2, name: 'leases-recovery-and-human-decisions', sql: SCHEMA_V2_SQL },
   { version: 3, name: 'run-observability', sql: SCHEMA_V3_SQL },
   { version: 4, name: 'project-lifecycle-and-search', sql: SCHEMA_V4_SQL },
   { version: 5, name: 'agent-search-budget-and-trace', sql: SCHEMA_V5_SQL },
+  { version: 6, name: 'agent-search-delegations', sql: SCHEMA_V6_SQL },
 ]
