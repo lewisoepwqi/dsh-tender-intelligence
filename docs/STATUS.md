@@ -1,7 +1,7 @@
 # 实施状态
 
 更新：2026-12-09  
-当前版本：`dsh-tender-intelligence@0.2.0`
+当前版本：`dsh-tender-intelligence@0.2.1`
 
 ## 已实现能力
 
