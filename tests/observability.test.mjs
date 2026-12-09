@@ -118,6 +118,9 @@ test('a v2 database migrates to the current version without losing run or source
     assert.ok(decisionColumns.includes('channel') && decisionColumns.includes('identity_assurance'))
     const searchColumns = v4.db.prepare('PRAGMA table_info(agent_search_runs)').all().map(row => row.name)
     assert.ok(searchColumns.includes('request_key') && searchColumns.includes('receipt_json') && searchColumns.includes('session_id'))
+    for (const table of ['deliverables', 'deliverable_versions', 'deliverable_refs']) {
+      assert.ok(v4.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table), table)
+    }
   } finally {
     v4.close()
   }

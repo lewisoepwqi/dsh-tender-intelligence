@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dsh-tender-intelligence:spec:v1:domain",
+  "title": "DSH Tender Intelligence domain snapshot",
+  "description": "Machine-readable index of the core entity shapes. JSON Schema validation is intentionally permissive; tests and SQLite constraints remain authoritative for persisted records.",
+  "type": "object",
+  "additionalProperties": true,
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "required": ["id", "name", "adapter", "enabled"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "adapter": { "type": "string", "enum": ["ccgp", "csg", "static-html", "authorized_api_only", "unassigned", "manual"] },
+        "enabled": { "type": "boolean" },
+        "allowedHosts": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "Project": {
+      "type": "object",
+      "required": ["id", "projectName", "identityStatus", "trackingStatus"],
+      "properties": {
+        "id": { "type": "string" },
+        "projectNumber": { "type": ["string", "null"] },
+        "projectName": { "type": "string", "minLength": 1 },
+        "buyerId": { "type": ["string", "null"] },
+        "identityStatus": { "type": "string" },
+        "trackingStatus": { "type": "string", "enum": ["active", "paused", "completed"] },
+        "mergeIntoId": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "ProcurementRound": {
+      "type": "object",
+      "required": ["id", "projectId", "roundHint"],
+      "properties": {
+        "id": { "type": "string" },
+        "projectId": { "type": "string" },
+        "roundHint": { "type": "string" },
+        "roundLabel": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "Lot": {
+      "type": "object",
+      "required": ["id", "roundId", "lotKey", "lotName", "currentStage", "isTerminal"],
+      "properties": {
+        "id": { "type": "string" },
+        "roundId": { "type": "string" },
+        "lotKey": { "type": "string" },
+        "lotName": { "type": "string" },
+        "currentStage": { "type": "string" },
+        "isTerminal": { "type": "boolean" },
+        "trackingStatus": { "type": "string", "enum": ["active", "paused", "completed"] }
+      },
+      "additionalProperties": true
+    },
+    "Notice": {
+      "type": "object",
+      "required": ["id", "sourceId", "url", "projectId", "roundId", "title", "noticeType", "stageCode", "contentText"],
+      "properties": {
+        "id": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "projectId": { "type": "string" },
+        "roundId": { "type": "string" },
+        "title": { "type": "string" },
+        "noticeType": { "type": "string" },
+        "stageCode": { "type": "string" },
+        "stageSource": { "type": "string" },
+        "contentText": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "Evidence": {
+      "type": "object",
+      "required": ["id", "entityType", "entityId", "fieldName", "quote", "rawDocumentId", "claimType", "verificationStatus"],
+      "properties": {
+        "id": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "fieldName": { "type": "string" },
+        "quote": { "type": "string", "minLength": 1 },
+        "rawDocumentId": { "type": "string" },
+        "claimType": { "type": "string", "enum": ["source_fact", "normalized", "agent_inferred", "human_confirmed", "human_supplied_unverified", "application_derived"] },
+        "verificationStatus": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": true
+    },
+    "ReviewDecision": {
+      "type": "object",
+      "required": ["id", "reviewItemId", "decision", "decidedBy", "rationale", "channel", "identityAssurance"],
+      "properties": {
+        "id": { "type": "string" },
+        "reviewItemId": { "type": "string" },
+        "decision": { "type": "string", "enum": ["resolve", "dismiss", "reopen", "confirm_relevant", "not_relevant", "information_issue"] },
+        "decidedBy": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string", "minLength": 1 },
+        "channel": { "type": "string", "enum": ["cli_command", "web_ui", "agent_tool", "system", "unknown"] },
+        "identityAssurance": { "type": "string", "enum": ["verified_human", "agent_capable_channel", "unverified"] },
+        "authMethod": { "type": ["string", "null"] },
+        "sessionPrincipal": { "type": ["string", "null"] },
+        "supersedesId": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "AgentSearchRun": {
+      "type": "object",
+      "required": ["searchId", "runId", "status"],
+      "properties": {
+        "searchId": { "type": "string" },
+        "runId": { "type": "string" },
+        "status": { "type": "string", "enum": ["running", "completed", "completed_with_errors", "failed", "interrupted"] },
+        "requestKey": { "type": ["string", "null"] },
+        "sessionId": { "type": ["string", "null"] },
+        "receipt": { "type": ["object", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "Deliverable": {
+      "type": "object",
+      "required": ["id", "title", "kind", "status", "createdBy"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["brief", "report", "list", "memo"] },
+        "status": { "type": "string", "enum": ["draft"] },
+        "createdBy": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "DeliverableVersion": {
+      "type": "object",
+      "required": ["deliverableId", "version", "contentMd", "contentHash", "clientReady"],
+      "properties": {
+        "deliverableId": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 },
+        "contentMd": { "type": "string", "minLength": 1 },
+        "contentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "clientReady": { "type": "boolean" },
+        "blockers": { "type": "array", "items": { "type": "object" } },
+        "warnings": { "type": "array", "items": { "type": "object" } }
+      },
+      "additionalProperties": true
+    },
+    "DeliverableRef": {
+      "type": "object",
+      "required": ["deliverableId", "version", "entityType", "entityId"],
+      "properties": {
+        "deliverableId": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 },
+        "entityType": { "type": "string", "enum": ["project", "notice", "lot", "source", "run"] },
+        "entityId": { "type": "string" },
+        "role": { "type": "string" },
+        "evidenceRequired": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "CoverageReport": {
+      "type": "object",
+      "required": ["generatedAt", "scope", "coverage", "gaps"],
+      "properties": {
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "scope": { "type": "object" },
+        "coverage": {
+          "type": "object",
+          "required": ["sources", "runs", "business", "evidence", "review", "agentSearch", "cost", "accuracy"],
+          "properties": {
+            "cost": { "type": "object" },
+            "accuracy": { "type": "object" }
+          },
+          "additionalProperties": true
+        },
+        "gaps": { "type": "array", "items": { "type": "object", "required": ["code", "message"] } }
+      },
+      "additionalProperties": true
+    }
+  }
+}

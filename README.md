@@ -18,6 +18,7 @@
 - **阶段与去重**：同一项目跨阶段只保留一条项目记录；按标包单调推进，晚到公告补挂，重新招标创建新轮次。
 - **人工协同**：确认相关、排除、信息有误、非破坏性合并/拆分、暂停/恢复跟踪。
 - **Agent 检索**：在预算内改写查询、回溯原始发布页、提交逐字段带原文引用的结构化结果。
+- **交付物与覆盖**：按版本保存客户简报/报告/清单，引用项目和原文证据；`client_ready` 预检暴露缺失证据、未处理复核和人工确认缺口；覆盖报告区分运行覆盖与业务准确率。
 - **安全默认**：来源 allowlist、robots、速率/大小/超时限制、不可变快照、凭据隔离、人工预算上限。
 - **DSH 集成**：Tools、运行时 Skill、Plugins 伴生页、认证 Host API、CLI 和原生 Schedule 兼容。
 
@@ -116,24 +117,28 @@ node src/cli/main.mjs eval run --dataset eval/datasets/tender-eval-v1 \
 
 插件注册以下工具：
 
-- 基础：`tender_sources`、`tender_status`、`tender_run`、`tender_import_snapshot`、`tender_review_list`、`tender_semantic_review`
+- 基础：`tender_sources`、`tender_status`、`tender_run`、`tender_import_snapshot`、`tender_review_list`、`tender_semantic_review`、`tender_coverage`
 - Agent 检索：`tender_search_start`、`tender_search_source`、`tender_run_query`、`tender_fetch_page`、`tender_submit_extraction`、`tender_search_finish`、`tender_search_status`、`tender_track_queue`、`tender_propose_source`、`tender_propose_profile`
+- 交付物：`tender_deliverable_save`、`tender_deliverable_list`、`tender_deliverable_get`
 
 所有工具输出使用 lossless JSON。Agent 推断不会自动变成人工确认；人工决策通过 CLI 或认证页面写入。
 
 ## 插件页面
 
-DSH Plugins 页提供五个页签：
+DSH Plugins 页提供六个页签：
 
 1. 首次使用向导
 2. 来源管理
 3. 业务画像
 4. 项目库
 5. Agent 检索
+6. 交付物与覆盖
 
 来源管理页支持上传已下载的 HTML 原文快照，走与 Agent 相同的来源、域名和大小校验，导入记录标记为人工上传。批量导入支持 YAML 配置（来源、业务画像，预览差异后生成新版本）和标准 Excel 工作簿（预览后导入为未验证历史记录，需要 `TI_PYTHON` 指向带 openpyxl 的解释器）。
 
 Agent 检索任务在 DSH Session 中异步执行。页面显示 `queued` 只表示已进入 Session 收件箱，不代表执行完成；运行状态和 trace 需刷新查看。运行详情同时显示子 Agent 的派发次数、按角色汇总的状态与上报用量；有页面未完成独立复核时会显示提示。
+
+“交付物与覆盖”页显示运行覆盖、证据核验、复核积压、字段缺口和 Agent 用量；可按项目引用保存 Markdown 交付物版本，并查看 `client_ready` 预检的阻塞项。覆盖指标不是业务准确率；没有独立人工评估集时准确率保持 `not_evaluated`。
 
 ## 数据与迁移
 
@@ -146,7 +151,7 @@ exports/<runId>/
 config-store/
 ```
 
-当前 Schema 为 v8。打开旧库前自动执行 `VACUUM INTO` 备份，逐版本迁移并在失败时回滚。任务租约防止并发，崩溃或过期租约会恢复为 `interrupted`。
+当前 Schema 为 v9。打开旧库前自动执行 `VACUUM INTO` 备份，逐版本迁移并在失败时回滚。任务租约防止并发，崩溃或过期租约会恢复为 `interrupted`。
 
 备份应同时包含 SQLite、快照和配置。详见 `docs/maintenance.md`。
 
@@ -169,6 +174,7 @@ config-store/
 - [`docs/INSTALL.md`](docs/INSTALL.md)：安装、升级、回滚与故障排查
 - `docs/research/`：DSH 兼容、来源访问、阶段与采购方式调研
 - [`docs/VALIDATION.md`](docs/VALIDATION.md)：测试与验收口径
+- [`spec/v1/README.md`](spec/v1/README.md)：轻量可执行规格与工具面索引
 - `eval/README.md`：评估框架
 
 ## License

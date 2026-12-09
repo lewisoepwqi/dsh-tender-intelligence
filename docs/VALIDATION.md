@@ -9,9 +9,9 @@ npm test
 npm run check
 ```
 
-默认结果：200 通过、4 个可选 Excel 集成测试跳过；显式设置 `TI_LEGACY_EXCEL_TEMPLATE`、`TI_LEGACY_MANUAL_WORKBOOK` 和 `TI_PYTHON` 后 204/204 通过，包校验通过。
+默认结果：212 通过、4 个可选 Excel 集成测试跳过（共 216 项）；显式设置 `TI_LEGACY_EXCEL_TEMPLATE`、`TI_LEGACY_MANUAL_WORKBOOK` 和 `TI_PYTHON` 后 Excel 集成测试也通过，包校验通过。
 
-`npm run probes` 另有 6 项确定性安全负例：YAML alias bomb、超大 YAML/Excel 导入、Excel preview id 路径穿越、表格公式注入、快照导入的域外主机/超大响应、人工决策文本的 SQL 参数化。`npm run check` 会同时执行单元测试、探针和真实打包校验。
+`npm run probes` 另有 6 项确定性安全负例：YAML alias bomb、超大 YAML/Excel 导入、Excel preview id 路径穿越、表格公式注入、快照导入的域外主机/超大响应、人工决策文本的 SQL 参数化。`npm run verify:spec` 检查 9 个迁移、12 个领域定义、20 个工具签名、配置示例和 5 个公开 fixture 哈希。`npm run check` 会同时执行单元测试、探针、规格检查和真实打包校验。
 
 覆盖范围：
 
@@ -23,13 +23,15 @@ npm run check
 - 项目筛选、中文全文搜索、详情和导出。
 - Agent 预算、trace、原文归属、逐字段 quote 和聚合站拒绝。
 - DSH 工具 lossless JSON、认证 API 和租约恢复。
-- Schema v1→v6 迁移、备份、失败回滚和中断恢复。
+- Schema v1→v9 迁移、备份、失败回滚和中断恢复。
 - 子 Agent 预算预留、并发上限、用量回收、缺失用量、截止拒绝、失败分类和派发记录哈希。
 - 画像提案待批准、快照上传的来源/域名/大小校验、YAML 差异预览与版本冲突、Excel canonical 预览与确认。
 - 人工决策通道分级：页面写 `web_ui` + `agent_capable_channel`；只有本地 TTY + 确认码写 `verified_human`；Agent 通道被拒绝；旧决策保持 `unknown`/`unverified`。
 - 角色隔离：三个子预设都挂载 `mode` 守卫；allowlist 只允许 `structured_output`；`bash`/文件/网络/再派发/tender 业务工具被拒绝；角色模式不注册业务工具；缺 `skills` 服务不影响守卫挂载。
 - 检索幂等：相同 `requestKey` 返回同一 `searchId`/`runId`，不新建运行；完成写回执；非法 key 在创建运行前拒绝；页面重复提交只创建一次 DSH Session。
-- 迁移：v5→v8 自动备份并保留旧搜索行；`review_decisions` 与 `agent_search_runs` 新列存在。
+- 迁移：v5→v9 自动备份并保留旧搜索行；`review_decisions`、`agent_search_runs` 与交付物三表存在。
+- 交付物：版本追加、内容哈希、引用保存、`client_ready` 预检；缺失引用、未处理复核、缺少 `verified_human` 会阻塞。
+- 覆盖：来源/运行/业务对象/证据/复核/Agent 用量/字段缺口/失败分类；准确率固定 `not_evaluated`，成本无账单依据时 `unknown/null`。
 
 ## 真实 DSH Agent
 
@@ -95,6 +97,7 @@ tender_search_start
 - Agent 任务 queued 响应、Session/Search/Run ID、trace 和项目补充调查预填。
 - 预算保存、非法值拒绝和版本冲突。
 - 深浅色主题、390px 移动端、JS console error 0。
+- 本轮新增“交付物与覆盖”页签：隔离临时 web profile 中加载覆盖面板（2 个项目、77/77 证据）、通过页面 API 保存并列出交付物；390px 下 `documentWidth=390` 无横向溢出，深色主题令牌生效，console error 0。证据截图保存在本地忽略目录，不进入发布包。
 
 浏览器中的 `queued` 只验证任务已进入 Session，不冒充模型执行完成。
 

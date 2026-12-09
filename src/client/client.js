@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
     const css = `
       .ti-companion{--ti-bg:var(--dsw-alias-bg-base,#f6f8fb);--ti-card:var(--dsw-alias-bg-layer-1,#fff);--ti-elevated:var(--dsw-alias-bg-layer-2,#fff);--ti-input:var(--dsw-alias-bg-layer-1,#fff);--ti-ink:var(--dsw-alias-label-primary,#172033);--ti-muted:var(--dsw-alias-label-secondary,#667085);--ti-faint:var(--dsw-alias-label-tertiary,#98a2b3);--ti-line:var(--dsw-alias-border-l2,#d9e0ea);--ti-line-strong:var(--dsw-alias-border-l3,#cbd5e1);--ti-accent:var(--dsw-alias-state-business-primary,#2457d6);--ti-accent-soft:var(--dsw-alias-state-business-tertiary,#eaf0ff);--ti-on-accent:var(--dsw-alias-label-on-color,#fff);--ti-good:var(--dsw-alias-state-success-primary,#176b45);--ti-good-soft:var(--dsw-alias-state-success-tertiary,#e8f5ee);--ti-warn:var(--dsw-alias-state-warn-label,#8a4b0f);--ti-warn-soft:var(--dsw-alias-state-warn-tertiary,#fff3df);--ti-bad:var(--dsw-alias-state-error-primary,#a12b2b);--ti-bad-soft:color-mix(in srgb,var(--dsw-alias-state-error-primary,#a12b2b) 14%,var(--ti-card,#fff));--ti-hover:var(--dsw-alias-interactive-bg-hover,#f1f5f9);--ti-active:var(--dsw-alias-interactive-bg-active,#e8eefc);--ti-selection:var(--dsw-alias-bg-document-selection,#dbe8ff);--ti-blockquote:var(--dsw-alias-bg-layer-2,#fafbfc);font-family:var(--dsw-font-family,inherit);color:var(--ti-ink);background:var(--ti-bg);max-width:980px;margin:0 auto;padding:24px;line-height:1.55;color-scheme:normal;accent-color:var(--ti-accent)}
       .ti-companion *{box-sizing:border-box}.ti-companion ::selection{background:var(--ti-selection)}.ti-companion h1{font-size:26px;line-height:1.25;margin:0 0 8px;letter-spacing:-.02em}.ti-companion h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}.ti-companion h3{font-size:16px;margin:0 0 8px}.ti-companion p{margin:0 0 12px}.ti-companion .muted{color:var(--ti-muted)}.ti-companion .small{font-size:13px}.ti-companion .card{background:var(--ti-card);border:1px solid var(--ti-line);border-radius:14px;padding:20px;margin:0 0 16px;box-shadow:var(--dsw-elevation-soft,0 1px 2px rgba(16,24,40,.04))}.ti-companion .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ti-companion .stack{display:grid;gap:12px}.ti-companion .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ti-companion .spread{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.ti-companion label{display:grid;gap:6px;font-weight:600;font-size:14px}.ti-companion input[type=text],.ti-companion input[type=number],.ti-companion textarea{width:100%;border:1px solid var(--ti-line);border-radius:9px;padding:10px 12px;font:inherit;background:var(--ti-input);color:var(--ti-ink)}.ti-companion textarea{min-height:88px;resize:vertical}.ti-companion input::placeholder,.ti-companion textarea::placeholder{color:var(--ti-faint);opacity:1}.ti-companion input:focus,.ti-companion textarea:focus,.ti-companion button:focus-visible{outline:2px solid color-mix(in srgb,var(--ti-accent) 55%,transparent);outline-offset:2px}.ti-companion button{border:1px solid var(--ti-line);border-radius:9px;padding:9px 14px;font:inherit;font-weight:600;background:var(--ti-card);color:var(--ti-ink);cursor:pointer;transition:background-color .15s ease,border-color .15s ease}.ti-companion button.primary{background:var(--ti-accent);border-color:var(--ti-accent);color:var(--ti-on-accent)}.ti-companion button.ghost{background:transparent}.ti-companion button:disabled{opacity:.55;cursor:not-allowed}.ti-companion .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ti-companion .choice{text-align:left;padding:18px;border:1px solid var(--ti-line);border-radius:12px;background:var(--ti-card);cursor:pointer;color:var(--ti-ink)}.ti-companion .choice strong{display:block;font-size:17px;margin-bottom:6px}.ti-companion .steps{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.ti-companion .step{padding:6px 10px;border-radius:999px;background:var(--ti-elevated);color:var(--ti-muted);font-size:13px;font-weight:600}.ti-companion .step.active{background:var(--ti-accent-soft);color:var(--ti-accent)}.ti-companion .step.done{background:var(--ti-good-soft);color:var(--ti-good)}.ti-companion .badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;background:var(--ti-elevated);color:var(--ti-muted)}.ti-companion .badge.good{background:var(--ti-good-soft);color:var(--ti-good)}.ti-companion .badge.warn{background:var(--ti-warn-soft);color:var(--ti-warn)}.ti-companion .badge.bad{background:var(--ti-bad-soft);color:var(--ti-bad)}.ti-companion .notice{padding:12px 14px;border-radius:10px;background:var(--ti-accent-soft);color:var(--ti-ink);margin:0 0 14px}.ti-companion .error{padding:12px 14px;border-radius:10px;background:var(--ti-bad-soft);color:var(--ti-bad);margin:0 0 14px}.ti-companion .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.ti-companion .metric{border:1px solid var(--ti-line);border-radius:10px;padding:12px;background:var(--ti-card)}.ti-companion .metric b{display:block;font-size:22px}.ti-companion .review{border-top:1px solid var(--ti-line);padding-top:14px;margin-top:14px}.ti-companion details{margin:8px 0}.ti-companion summary{cursor:pointer;font-weight:600}.ti-companion blockquote{margin:8px 0;padding:10px 12px;border:1px solid var(--ti-line);border-radius:8px;background:var(--ti-blockquote);white-space:pre-wrap}.ti-companion fieldset{border:1px solid var(--ti-line);border-radius:10px;padding:12px;margin:0}.ti-companion legend{font-weight:600;padding:0 6px}.ti-companion .check{display:flex;gap:8px;align-items:flex-start;font-weight:500}.ti-companion .check input{margin-top:5px}.ti-companion .divider{height:1px;background:var(--ti-line);margin:16px 0}
-      .ti-companion .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.ti-companion .tabs button.active{background:var(--ti-accent-soft);border-color:var(--ti-accent);color:var(--ti-accent)}.ti-companion select{width:100%;border:1px solid var(--ti-line);border-radius:9px;padding:10px 12px;font:inherit;background:var(--ti-input);color:var(--ti-ink)}.ti-companion .dictionary-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;max-height:260px;overflow:auto;padding:4px}.ti-companion .dictionary-options .check{align-items:center}.ti-companion .dictionary-options .check input{flex:0 0 auto;margin-top:0}.ti-companion .dictionary-entry{padding:14px 0;border-top:1px solid var(--ti-line)}.ti-companion .dictionary-entry:first-child{border-top:0;padding-top:0}.ti-companion .status-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      .ti-companion .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.ti-companion .tabs button.active{background:var(--ti-accent-soft);border-color:var(--ti-accent);color:var(--ti-accent)}.ti-companion select{width:100%;border:1px solid var(--ti-line);border-radius:9px;padding:10px 12px;font:inherit;background:var(--ti-input);color:var(--ti-ink)}.ti-companion pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--ti-blockquote);border:1px solid var(--ti-line);border-radius:10px;padding:14px;font:inherit;font-size:14px;line-height:1.55}.ti-companion .check-list{display:grid;gap:8px;max-height:260px;overflow:auto;padding:4px}.ti-companion .dictionary-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;max-height:260px;overflow:auto;padding:4px}.ti-companion .dictionary-options .check{align-items:center}.ti-companion .dictionary-options .check input{flex:0 0 auto;margin-top:0}.ti-companion .dictionary-entry{padding:14px 0;border-top:1px solid var(--ti-line)}.ti-companion .dictionary-entry:first-child{border-top:0;padding-top:0}.ti-companion .status-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
       .ti-companion input[type=date]{width:100%;border:1px solid var(--ti-line);border-radius:9px;padding:9px 12px;font:inherit;background:var(--ti-input);color:var(--ti-ink)}.ti-companion input:focus,.ti-companion select:focus,.ti-companion textarea:focus{outline:2px solid color-mix(in srgb,var(--ti-accent) 55%,transparent);outline-offset:2px}.ti-companion .filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ti-companion .filter-grid .wide{grid-column:1/-1}.ti-companion .project-row{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,1fr) minmax(180px,1.2fr);gap:14px;padding:16px 0;border-top:1px solid var(--ti-line);align-items:start}.ti-companion .project-row:first-child{border-top:0;padding-top:0}.ti-companion .project-title{text-align:left;background:transparent;border:0;padding:0;color:var(--ti-accent);font-size:16px;white-space:normal}.ti-companion .project-meta{display:grid;gap:4px;font-size:13px;color:var(--ti-muted);min-width:0}.ti-companion .project-meta strong{color:var(--ti-ink)}.ti-companion .project-tags{display:flex;gap:6px;flex-wrap:wrap}.ti-companion .timeline{display:grid;gap:0}.ti-companion .timeline-item{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--ti-line)}.ti-companion .timeline-item:first-child{border-top:0}.ti-companion .table-wrap{overflow-x:auto}.ti-companion table{border-collapse:collapse;width:100%;font-size:13px}.ti-companion th,.ti-companion td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--ti-line);min-width:110px}.ti-companion th{color:var(--ti-muted);white-space:nowrap}.ti-companion a{color:var(--ti-accent)}.ti-companion .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.ti-companion .empty{padding:28px 12px;text-align:center;color:var(--ti-muted)}
       .ti-companion .agent-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ti-companion .agent-form .wide{grid-column:1/-1}.ti-companion .agent-run{text-align:left;width:100%;white-space:normal}.ti-companion .agent-run.active{border-color:var(--ti-accent);background:var(--ti-accent-soft)}.ti-companion .agent-run-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.ti-companion .agent-budget{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;font-size:13px}.ti-companion .agent-budget>div{padding:8px 10px;border:1px solid var(--ti-line);border-radius:8px;background:var(--ti-elevated)}.ti-companion .agent-budget span{display:block;color:var(--ti-muted);font-size:12px}.ti-companion .agent-trace{display:grid;gap:10px}.ti-companion .agent-trace-entry{border:1px solid var(--ti-line);border-radius:10px;padding:12px;background:var(--ti-elevated)}.ti-companion .agent-trace-entry dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 12px;margin:10px 0 0;font-size:13px}.ti-companion .agent-trace-entry dt{color:var(--ti-muted)}.ti-companion .agent-trace-entry dd{margin:0;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.ti-companion .agent-identifiers{display:grid;gap:4px;margin:10px 0;font-size:13px}.ti-companion .agent-identifiers code{overflow-wrap:anywhere}.ti-companion .agent-inline-error{margin:10px 0 0}
       @media(hover:hover){.ti-companion button:hover:not(:disabled){background:var(--ti-hover);border-color:var(--ti-line-strong)}.ti-companion button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--ti-accent) 90%,var(--ti-ink));border-color:color-mix(in srgb,var(--ti-accent) 90%,var(--ti-ink))}.ti-companion .choice:hover{border-color:var(--ti-accent);background:var(--ti-accent-soft)}.ti-companion .project-title:hover:not(:disabled){background:transparent;text-decoration:underline}}
@@ -1267,6 +1267,117 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function DeliverablesPanel() {
+      const [coverage, setCoverage] = React.useState(null)
+      const [deliverables, setDeliverables] = React.useState([])
+      const [projects, setProjects] = React.useState([])
+      const [detail, setDetail] = React.useState(null)
+      const [title, setTitle] = React.useState('')
+      const [kind, setKind] = React.useState('brief')
+      const [contentMd, setContentMd] = React.useState('')
+      const [selectedProjects, setSelectedProjects] = React.useState([])
+      const [actor, setActor] = React.useState('')
+      const [requireVerifiedHuman, setRequireVerifiedHuman] = React.useState(false)
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState('')
+      const [message, setMessage] = React.useState('')
+      const load = async () => {
+        setError('')
+        try {
+          const [list, report, projectData] = await Promise.all([
+            api('deliverables'),
+            api('coverage'),
+            api(`projects?filters=${encodeURIComponent(JSON.stringify({ pageSize: 50 }))}`),
+          ])
+          setDeliverables(list.items ?? [])
+          setCoverage(report)
+          setProjects(projectData.items ?? [])
+        } catch (reason) { setError(reason.message) }
+      }
+      React.useEffect(() => { void load() }, [])
+      const toggleProject = id => setSelectedProjects(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
+      const save = async () => {
+        setBusy(true); setError(''); setMessage('')
+        try {
+          const value = await api('deliverables/save', {
+            title, kind, contentMd,
+            refs: selectedProjects.map(id => `project:${id}`),
+            createdBy: actor.trim(),
+            requireVerifiedHuman,
+          })
+          setMessage(`已保存 v${value.version}${value.clientReady ? '，预检通过' : '，仍有阻塞项'}。`)
+          setTitle(''); setContentMd(''); setSelectedProjects([])
+          await load()
+        } catch (reason) { setError(reason.message) } finally { setBusy(false) }
+      }
+      const open = async item => {
+        setError('')
+        try { setDetail(await api(`deliverables/detail?id=${encodeURIComponent(item.deliverableId)}`)) } catch (reason) { setError(reason.message) }
+      }
+      const metric = (label, value) => h('div', { className: 'metric', key: label }, h('span', { className: 'muted small' }, label), h('b', null, String(value)))
+      const cov = coverage?.coverage
+      return h('div', { className: 'stack' },
+        error ? h('div', { className: 'error', role: 'alert' }, error) : null,
+        message ? h('div', { className: 'notice', role: 'status' }, message) : null,
+        h('section', { className: 'card' },
+          h('h2', null, '覆盖与缺口'),
+          h('p', { className: 'muted small' }, '这里只报告运行覆盖和证据状态，不是业务准确率。没有独立人工评估集时，准确率保持 not_evaluated；没有账单依据时成本保持 unknown/null。'),
+          cov ? h('div', { className: 'metrics' },
+            metric('启用来源', `${cov.sources.enabled} / ${cov.sources.configured}`),
+            metric('项目', cov.business.projects),
+            metric('公告', cov.business.notices),
+            metric('已核验证据', `${cov.evidence.verified} / ${cov.evidence.total}`),
+            metric('待处理复核', cov.review.open),
+            metric('本地真人确认', cov.review.verifiedHuman),
+            metric('Agent 检索', cov.agentSearch.runs),
+            metric('失败/中断运行', (cov.runs.byStatus.failed ?? 0) + (cov.runs.byStatus.interrupted ?? 0) + (cov.runs.byStatus.completed_with_errors ?? 0)),
+          ) : h('p', { className: 'muted' }, '正在读取覆盖…'),
+          coverage?.gaps?.length
+            ? h('div', { className: 'stack' }, coverage.gaps.map(gap => h('div', { className: 'notice', key: gap.code }, gap.message)))
+            : h('p', { className: 'muted small' }, '当前没有已识别的覆盖缺口。'),
+        ),
+        h('section', { className: 'card' },
+          h('h2', null, '新建交付物'),
+          h('p', { className: 'muted small' }, '交付物按版本保存正文、引用项目和预检结果；预检会检查引用是否存在、是否有可核验原文、是否有未处理复核。Agent 只能保存草稿，不能发布。'),
+          h('label', null, '标题', h('input', { type: 'text', value: title, onChange: event => setTitle(event.target.value), placeholder: '例如：某客户 2026 年 12 月招投标简报' })),
+          h('label', null, '类型', h('select', { value: kind, onChange: event => setKind(event.target.value) },
+            h('option', { value: 'brief' }, '客户简报'),
+            h('option', { value: 'report' }, '分析报告'),
+            h('option', { value: 'list' }, '机会清单'),
+            h('option', { value: 'memo' }, '内部备忘'),
+          )),
+          h('label', null, '正文（Markdown）', h('textarea', { value: contentMd, onChange: event => setContentMd(event.target.value), placeholder: '写入正文；引用项目会作为可审计引用单独保存。' })),
+          h('fieldset', null, h('legend', null, '引用项目'),
+            projects.length
+              ? h('div', { className: 'check-list' }, projects.map(project => h('label', { className: 'check', key: project.id },
+                h('input', { type: 'checkbox', checked: selectedProjects.includes(project.id), onChange: () => toggleProject(project.id) }),
+                project.projectName,
+              )))
+              : h('p', { className: 'muted small' }, '当前没有可引用的项目。'),
+          ),
+          h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: requireVerifiedHuman, onChange: event => setRequireVerifiedHuman(event.target.checked) }), '要求本地 TTY verified_human 人工确认'),
+          h('label', null, '操作人', h('input', { type: 'text', value: actor, onChange: event => setActor(event.target.value), placeholder: '填写你的名字' })),
+          h('button', { type: 'button', className: 'primary', disabled: busy || !title.trim() || !contentMd.trim() || !actor.trim() || selectedProjects.length === 0, onClick: save }, busy ? '正在保存…' : '保存交付物版本'),
+        ),
+        detail ? h('section', { className: 'card' },
+          h('div', { className: 'spread' }, h('h2', null, `${detail.title} · v${detail.selectedVersion}`), h('span', { className: `badge ${detail.clientReady ? 'good' : 'warn'}` }, detail.clientReady ? '预检通过' : '有阻塞项')),
+          h('p', { className: 'small muted' }, `引用 ${detail.refs.length} 个对象 · 内容哈希 ${detail.contentHash.slice(0, 12)}…`),
+          detail.blockers?.length ? h('div', { className: 'stack' }, detail.blockers.map(item => h('div', { className: 'error', key: `${item.code}:${item.entityId}` }, item.message))) : null,
+          detail.warnings?.length ? h('div', { className: 'stack' }, detail.warnings.map(item => h('div', { className: 'notice', key: `${item.code}:${item.entityId}` }, item.message))) : null,
+          h('pre', null, detail.contentMd),
+        ) : null,
+        h('section', { className: 'card' },
+          h('h2', null, '已保存交付物'),
+          deliverables.length
+            ? h('div', { className: 'stack' }, deliverables.map(item => h('button', { key: item.deliverableId, type: 'button', className: 'agent-run', onClick: () => open(item) },
+              h('div', { className: 'spread' }, h('strong', null, item.title), h('span', { className: `badge ${item.clientReady ? 'good' : 'warn'}` }, item.clientReady ? '预检通过' : '有阻塞项')),
+              h('div', { className: 'agent-run-meta' }, h('span', { className: 'small muted' }, `v${item.latestVersion} · ${item.kind} · ${item.refCount} 个引用 · ${item.createdBy}`)),
+            )))
+            : h('p', { className: 'muted' }, '还没有保存的交付物。'),
+        ),
+      )
+    }
+
     function CompanionPage(props) {
       if (props.view === 'summary') return h('span', null, '维护采集来源与版本、业务画像，在项目库组合筛选并跟进，或通过四步向导完成首次试跑')
       const [bootstrap, setBootstrap] = React.useState(null)
@@ -1375,14 +1486,16 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', className: tab === 'profiles' ? 'active' : '', onClick: () => switchTab('profiles') }, '业务画像'),
         h('button', { type: 'button', className: tab === 'projects' ? 'active' : '', onClick: () => switchTab('projects') }, '项目库'),
         h('button', { type: 'button', className: tab === 'agent-search' ? 'active' : '', onClick: () => switchTab('agent-search') }, 'Agent检索'),
+        h('button', { type: 'button', className: tab === 'deliverables' ? 'active' : '', onClick: () => switchTab('deliverables') }, '交付物与覆盖'),
       )
 
-      if (['sources', 'profiles', 'projects', 'agent-search'].includes(tab)) return h('section', { className: 'ti-companion' },
-        h('header', null, h('h1', null, '招投标情报工作台'), h('p', { className: 'muted' }, tab === 'agent-search' ? '手动创建有界检索任务，查看 DSH Session 异步执行状态、预算消耗与每轮查询 trace。' : tab === 'projects' ? '按阶段、来源与画像组合筛选项目，核对原文证据并进行非破坏性的合并、拆分与跟踪。' : tab === 'profiles' ? '维护多幅业务画像、检索字典与配置版本，并按当前画像手动重新匹配。' : '管理采集来源、查看配置版本，并把 Agent 发现的网站转为待审核来源。')),
+      if (['sources', 'profiles', 'projects', 'agent-search', 'deliverables'].includes(tab)) return h('section', { className: 'ti-companion' },
+        h('header', null, h('h1', null, '招投标情报工作台'), h('p', { className: 'muted' }, tab === 'agent-search' ? '手动创建有界检索任务，查看 DSH Session 异步执行状态、预算消耗与每轮查询 trace。' : tab === 'projects' ? '按阶段、来源与画像组合筛选项目，核对原文证据并进行非破坏性的合并、拆分与跟踪。' : tab === 'profiles' ? '维护多幅业务画像、检索字典与配置版本，并按当前画像手动重新匹配。' : tab === 'deliverables' ? '查看运行覆盖与缺口，把项目引用和正文保存为可版本化、可回链的交付物。' : '管理采集来源、查看配置版本，并把 Agent 发现的网站转为待审核来源。')),
         workbenchTabs(),
         tab === 'agent-search' ? h(AgentSearchPanel, { key: agentProjectId || 'agent-search', initialProjectId: agentProjectId, onClearProject: () => setAgentProjectId('') })
           : tab === 'projects' ? h(ProjectLibrary, { onInvestigate: investigateProject })
-            : tab === 'profiles' ? h(ProfileManager) : h(SourceManager),
+            : tab === 'profiles' ? h(ProfileManager)
+              : tab === 'deliverables' ? h(DeliverablesPanel) : h(SourceManager),
       )
 
       if (loading && !bootstrap) return h('section', { className: 'ti-companion', 'aria-live': 'polite' }, h('div', { className: 'card' }, h('h2', null, '正在准备招投标助手…'), h('p', { className: 'muted' }, '正在读取当前配置和最近运行。')))

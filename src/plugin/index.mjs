@@ -16,6 +16,8 @@ import { createSubagentDispatch } from './dispatch.mjs'
 import { ALLOWED_BY_MODE, installRoleGuard } from './role-guard.mjs'
 import { runQueryPipeline } from '../core/orchestration.mjs'
 import { importVerifiedSnapshot } from '../core/snapshot-import.mjs'
+import { getDeliverable, listDeliverables, saveDeliverable } from '../core/deliverables.mjs'
+import { buildCoverageReport } from '../core/coverage.mjs'
 import {
   fetchAgentPage,
   finishAgentSearch,
@@ -131,6 +133,66 @@ export function apply(ctx, rawConfig = {}) {
         counts: Object.fromEntries(tables.map(table => [table, store.count(table)])),
         recentRuns: store.db.prepare('SELECT run_id,task_id,status,started_at,finished_at,summary_json,metrics_json FROM collection_runs ORDER BY started_at DESC LIMIT 10').all().map(run => ({ runId: run.run_id, taskId: run.task_id, status: run.status, startedAt: run.started_at, finishedAt: run.finished_at, summary: JSON.parse(run.summary_json), metrics: JSON.parse(run.metrics_json) })),
       }
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_coverage',
+    description: 'Read operational coverage for the current database or one collection run: sources, documents, projects, evidence verification, review backlog, Agent search usage and explicit gaps. This is not a business-accuracy metric.',
+    parameters: { runId: { type: 'string' } },
+    execute: async args => {
+      const { store, config } = await getRuntime()
+      return buildCoverageReport({ store, config, runId: args.runId ?? null })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_deliverable_save',
+    description: 'Save an auditable draft deliverable with referenced projects/notices/lots and a deterministic client-ready precheck. The tool cannot mark a deliverable as published or override blockers.',
+    parameters: {
+      deliverableId: { type: 'string' },
+      title: { type: 'string' },
+      kind: { type: 'string', enum: ['brief', 'report', 'list', 'memo'] },
+      contentMd: { type: 'string' },
+      refs: { type: 'array', items: { type: 'string' }, description: 'References as <type>:<id>, e.g. project:project_x' },
+      expectedVersion: { type: 'integer', minimum: 0 },
+      requireVerifiedHuman: { type: 'boolean' },
+    },
+    required: ['title', 'contentMd', 'refs'],
+    execute: async args => {
+      const { store } = await getRuntime()
+      return saveDeliverable({
+        store,
+        deliverableId: args.deliverableId ?? null,
+        title: args.title,
+        kind: args.kind ?? 'brief',
+        contentMd: args.contentMd,
+        refs: args.refs,
+        createdBy: 'dsh_agent',
+        expectedVersion: args.expectedVersion ?? null,
+        requireVerifiedHuman: args.requireVerifiedHuman === true,
+      })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_deliverable_list',
+    description: 'List saved deliverables with their latest version, client-ready flag and reference count.',
+    parameters: { limit: { type: 'integer', minimum: 1, maximum: 100 } },
+    execute: async args => {
+      const { store } = await getRuntime()
+      return listDeliverables({ store, limit: args.limit ?? 20 })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_deliverable_get',
+    description: 'Read one deliverable version, its content, references, client-ready checks and blockers.',
+    parameters: { deliverableId: { type: 'string' }, version: { type: 'integer', minimum: 1 } },
+    required: ['deliverableId'],
+    execute: async args => {
+      const { store } = await getRuntime()
+      return getDeliverable({ store, deliverableId: args.deliverableId, version: args.version ?? null })
     },
   }))
 

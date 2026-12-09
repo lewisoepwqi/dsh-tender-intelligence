@@ -1,17 +1,20 @@
 # 文档入口
 
+> 发布 tarball 只包含本文件、`INSTALL.md`、`maintenance.md`、`architecture/domain-model.md` 和 `spec/`；ADR、VALIDATION、history、research 等完整开发文档只随源码仓库提供。
+
 按这个顺序读，能最快建立上下文：
 
 1. [README.md](../README.md)：项目定位、能力、工具列表和最短安装路径。
 2. [STATUS.md](STATUS.md)：当前版本、Schema、验证状态、限制和发布状态。
 3. [architecture/domain-model.md](architecture/domain-model.md)：Project / Round / Lot / Notice / Bid / Award / Evidence 的边界与不变量。
-4. [adr/](adr/)：架构决策记录。先读 0002（安全与治理）、0003（迁移与租约）、0006（工作台治理）、0007（子 Agent 编排）、0008（人工决策通道）、0009（角色隔离）、0010（检索幂等）。
+4. [adr/](adr/)：架构决策记录。先读 0002（安全与治理）、0003（迁移与租约）、0006（工作台治理）、0007（子 Agent 编排）、0008（人工决策通道）、0009（角色隔离）、0010（检索幂等）、0011（交付物与覆盖）。
 5. [maintenance.md](maintenance.md)：运行、迁移、恢复、Host API 和故障处置。
 6. [VALIDATION.md](VALIDATION.md)：自动测试、真实 DSH 验证和评估口径。
 7. [INSTALL.md](INSTALL.md)：DSH 插件安装、升级、回滚和故障排查。
-8. [research/](research/)：DSH 兼容性、来源访问、阶段分类与采购方式调研。
-9. [../eval/README.md](../eval/README.md)：离线评估框架和数据集约定。
-10. [history/](history/)：历史状态快照，只作追溯，不作为当前事实。
+8. [../spec/v1/README.md](../spec/v1/README.md)：轻量可执行规格、工具面与迁移索引。
+9. [research/](research/)：DSH 兼容性、来源访问、阶段分类与采购方式调研。
+10. [../eval/README.md](../eval/README.md)：离线评估框架和数据集约定。
+11. [history/](history/)：历史状态快照，只作追溯，不作为当前事实。
 
 ## 文档分工
 

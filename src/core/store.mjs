@@ -13,7 +13,7 @@ const TABLES = new Set([
   'notice_lots', 'notice_documents', 'bid_records', 'awards', 'contracts', 'evidence',
   'match_results', 'match_run_results', 'agent_reviews', 'review_items', 'review_decisions',
   'manual_records', 'source_candidates', 'entity_links', 'export_records', 'task_leases', 'tracking_queue', 'agent_search_runs',
-  'agent_search_delegations',
+  'agent_search_delegations', 'deliverables', 'deliverable_versions', 'deliverable_refs',
 ])
 
 const sha256 = content => createHash('sha256').update(content).digest('hex')

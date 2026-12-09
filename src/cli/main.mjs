@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { loadConfig } from '../core/config.mjs'
 import { openStore } from '../core/store.mjs'
@@ -11,6 +12,8 @@ import { runOnlineDiscovery } from '../core/online.mjs'
 import { runLegacyExcelImport } from '../core/manual-import.mjs'
 import { exportRunObserved } from '../core/metrics.mjs'
 import { recordHumanDecision } from '../core/review-decisions.mjs'
+import { buildCoverageReport } from '../core/coverage.mjs'
+import { getDeliverable, listDeliverables, saveDeliverable } from '../core/deliverables.mjs'
 import { runEvaluation } from '../core/eval/runner.mjs'
 import {
   approveConfigProposal,
@@ -73,6 +76,10 @@ async function main() {
         'dsh-tender-intelligence run --task ID [--online] [--canonical PATH] [--config-dir PATH] [--data-dir PATH] [--output-dir PATH]',
         'dsh-tender-intelligence export --run-id ID [--output-dir PATH]',
         'dsh-tender-intelligence status [--data-dir PATH]',
+        'dsh-tender-intelligence coverage [--run-id ID] [--data-dir PATH]',
+        'dsh-tender-intelligence deliverables [--limit N] [--data-dir PATH]',
+        'dsh-tender-intelligence deliverable-save --title TEXT --file PATH --refs project:ID,notice:ID --created-by NAME [--kind brief] [--deliverable-id ID] [--expected-version N] [--require-verified-human] [--data-dir PATH]',
+        'dsh-tender-intelligence deliverable-get --deliverable-id ID [--version N] [--data-dir PATH]',
         'dsh-tender-intelligence reviews [--limit N] [--data-dir PATH]',
         'dsh-tender-intelligence configure [--store PATH] [--from CONFIG_DIR] [--data-dir PATH]',
         'dsh-tender-intelligence config current|versions|approve|rollback [--store PATH]',
@@ -164,6 +171,38 @@ async function main() {
         counts: Object.fromEntries(tables.map(table => [table, store.count(table)])),
         recentRuns: store.db.prepare('SELECT run_id,task_id,status,started_at,finished_at,summary_json,metrics_json FROM collection_runs ORDER BY started_at DESC LIMIT 10').all().map(run => ({ ...run, summary: JSON.parse(run.summary_json), metrics: JSON.parse(run.metrics_json), summary_json: undefined, metrics_json: undefined })),
       })
+      return
+    }
+    if (command === 'coverage') {
+      print(buildCoverageReport({ store, config, runId: args['run-id'] ?? null }))
+      return
+    }
+    if (command === 'deliverables') {
+      print(listDeliverables({ store, limit: Number(args.limit ?? 20) }))
+      return
+    }
+    if (command === 'deliverable-save') {
+      for (const key of ['title', 'file', 'refs', 'created-by']) {
+        if (!args[key]) throw new Error(`MISSING_ARGUMENT: --${key}`)
+      }
+      const contentMd = await readFile(resolve(args.file), 'utf8')
+      const refs = String(args.refs).split(',').map(item => item.trim()).filter(Boolean)
+      print(saveDeliverable({
+        store,
+        deliverableId: args['deliverable-id'] ?? null,
+        title: args.title,
+        kind: args.kind ?? 'brief',
+        contentMd,
+        refs,
+        createdBy: args['created-by'],
+        expectedVersion: args['expected-version'] == null ? null : Number(args['expected-version']),
+        requireVerifiedHuman: args['require-verified-human'] === true,
+      }))
+      return
+    }
+    if (command === 'deliverable-get') {
+      if (!args['deliverable-id']) throw new Error('MISSING_ARGUMENT: --deliverable-id')
+      print(getDeliverable({ store, deliverableId: args['deliverable-id'], version: args.version ?? null }))
       return
     }
     if (command === 'reviews') {

@@ -8,6 +8,13 @@
 - `config/examples/` 是可移植示例；私有配置应放在 Git 忽略目录，不要提交。
 - 正式来源、画像和规则由人修改。Agent 只能创建候选或建议；对话中新增画像走 `tender_propose_profile`，生成待批准提案，批准前不生效。
 
+## 可执行规格与检查
+
+- `npm run check` 依次执行单元/集成测试、安全探针、`verify:spec`、入口语法检查和真实打包校验。
+- `spec/v1/domain.schema.json` 是核心实体的机器可读索引；`spec/v1/tools.json` 必须与 `src/plugin/index.mjs` 注册的工具名和 required 参数一致。
+- `verify:spec` 同时检查迁移版本连续、配置示例可加载、公开 fixture/eval 文件哈希未被篡改。
+- 规格与代码冲突时以代码、SQLite 约束和测试为准，并在同一次改动中修正规格；不能让 `verify:spec` 长期失败。
+
 ## 数据布局
 
 默认 `TI_DATA_HOME=~/.local/share/dsh-tender-intelligence`：
@@ -22,7 +29,7 @@
 
 ## Schema 迁移与恢复
 
-- 当前 `SCHEMA_VERSION=8`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6→v7→v8 逐步迁移。
+- 当前 `SCHEMA_VERSION=9`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6→v7→v8→v9 逐步迁移。
 - 每次迁移和 `PRAGMA user_version` 推进在同一个事务内；失败回滚，版本号不变。
 - 升级前对非空旧库执行 `VACUUM INTO <db>.bak-v<from>-<timestamp>` 备份，备份失败则停止迁移。备份不自动删除。
 - 数据库版本高于代码时拒绝打开，避免旧代码写坏新库。
@@ -33,6 +40,7 @@
 - v6 增加子 Agent 派发记录；只保存提示词与结果的哈希，不保存提示词和正文。运行中的派发在检索中断或租约被接管时标为 `interrupted`。
 - v7 为人工决策增加 `channel`、`identity_assurance`、`auth_method`、`session_principal`；旧行保持 `unknown`/`unverified`，不回填。
 - v8 为 Agent 检索增加 `request_key`、`request_json`、`receipt_json`、`session_id`；`request_key` 非空时唯一，相同 key 的启动请求返回已有运行。
+- v9 增加交付物、交付物版本和引用三表；版本保存正文、内容哈希、`client_ready` 与预检阻塞项。
 - 快照复用前会重新计算 SHA-256；损坏时返回 `SNAPSHOT_CORRUPT`，保留原文件供复核，不自动覆盖。
 
 ## 重放与恢复
@@ -110,6 +118,14 @@
 - 每个非空字段必须带逐字 quote，并校验字段值与 quote 一致。
 - 聚合站只作线索，不能成为已验证事实；新网站只能进入 SourceCandidate。
 - 预算耗尽、访问失败、零结果和零新增分别报告，不得互相冒充。
+
+## 交付物与覆盖
+
+- `deliverables` 是交付物头，`deliverable_versions` 追加正文版本，`deliverable_refs` 保存版本引用的项目/公告/标包/来源/运行。
+- 保存交付物执行 `client_ready` 预检：引用存在、引用范围有 `verified_quote`/`quote_verified` 证据、无 open 复核；`requireVerifiedHuman` 时还要求 `identity_assurance=verified_human`。
+- 预检通过只代表覆盖和证据门禁通过，不代表业务结论正确；Agent 只能保存草稿，不能发布。
+- `coverage`（CLI / `tender_coverage` / 页面）输出运行、来源、业务对象、证据、复核、Agent 派发、字段缺口和失败分类；准确率固定 `not_evaluated`，成本无账单依据时 `unknown/null`。
+- 缺口是补证输入，不得用“无结果”掩盖失败或未覆盖。
 
 ## 评估
 

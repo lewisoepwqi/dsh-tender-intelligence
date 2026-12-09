@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "note": "Machine-readable tool surface. Names and required parameters must match src/plugin/index.mjs; verify:spec enforces both directions.",
+  "tools": [
+    { "name": "tender_sources", "category": "read", "writes": false, "required": [] },
+    { "name": "tender_status", "category": "read", "writes": false, "required": [] },
+    { "name": "tender_coverage", "category": "read", "writes": false, "required": [] },
+    { "name": "tender_deliverable_list", "category": "deliverable", "writes": false, "required": [] },
+    { "name": "tender_deliverable_get", "category": "deliverable", "writes": false, "required": ["deliverableId"] },
+    { "name": "tender_deliverable_save", "category": "deliverable", "writes": true, "required": ["title", "contentMd", "refs"] },
+    { "name": "tender_run", "category": "write", "writes": true, "required": [] },
+    { "name": "tender_import_snapshot", "category": "write", "writes": true, "required": [] },
+    { "name": "tender_review_list", "category": "read", "writes": false, "required": [] },
+    { "name": "tender_semantic_review", "category": "write", "writes": true, "required": [] },
+    { "name": "tender_search_start", "category": "agent-search", "writes": true, "required": [] },
+    { "name": "tender_search_source", "category": "agent-search", "writes": true, "required": ["searchId", "sourceId", "query", "reason"] },
+    { "name": "tender_fetch_page", "category": "agent-search", "writes": true, "required": ["searchId", "sourceId", "url"] },
+    { "name": "tender_submit_extraction", "category": "agent-search", "writes": true, "required": ["searchId", "rawDocumentId", "extraction"] },
+    { "name": "tender_search_finish", "category": "agent-search", "writes": true, "required": ["searchId", "status"] },
+    { "name": "tender_run_query", "category": "agent-search", "writes": true, "required": ["searchId", "sourceId", "query", "reason"] },
+    { "name": "tender_search_status", "category": "read", "writes": false, "required": ["searchId"] },
+    { "name": "tender_track_queue", "category": "read", "writes": false, "required": [] },
+    { "name": "tender_propose_source", "category": "proposal", "writes": true, "required": ["name", "url", "evidence"] },
+    { "name": "tender_propose_profile", "category": "proposal", "writes": true, "required": ["description", "keywords"] }
+  ]
+}

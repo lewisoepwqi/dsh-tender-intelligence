@@ -49,7 +49,8 @@ for (const required of [
   'config/examples/sources.yaml', 'config/examples/target-profiles.yaml',
   'config/examples/output-profiles.yaml', 'config/examples/tasks.yaml', 'config/examples/rule-pack.yaml',
   'fixtures/public/manifest.json', 'eval/datasets/tender-eval-v1/manifest.json',
-  'tools/legacy_excel.py', 'tools/verify-package.mjs',
+  'spec/v1/domain.schema.json', 'spec/v1/tools.json', 'spec/v1/README.md',
+  'tools/legacy_excel.py', 'tools/verify-package.mjs', 'tools/verify-spec.mjs',
 ]) {
   assert.ok(existsSync(join(root, required)), `Missing required file: ${required}`)
 }
@@ -85,7 +86,8 @@ for (const required of [
   'src/plugin/index.mjs', 'src/client/client.js', 'src/cli/main.mjs',
   'docs/README.md', 'docs/INSTALL.md', 'docs/architecture/domain-model.md', 'docs/maintenance.md',
   'config/examples/sources.yaml', 'eval/datasets/tender-eval-v1/manifest.json',
-  'tools/legacy_excel.py',
+  'spec/v1/domain.schema.json', 'spec/v1/tools.json', 'spec/v1/README.md',
+  'tools/legacy_excel.py', 'tools/verify-spec.mjs',
 ]) {
   assert.ok(paths.has(required), `packed artifact is missing ${required}`)
 }

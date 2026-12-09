@@ -58,12 +58,13 @@ function fakeDispatch(outcomes = [], log = { calls: [], inFlight: 0, maxInFlight
 
 const delegationRow = (store, delegationId) => store.db.prepare('SELECT * FROM agent_search_delegations WHERE delegation_id=?').get(delegationId)
 
-test('schema is version 8 and ships the human-channel and request-key migrations', () => {
-  assert.equal(SCHEMA_VERSION, 8)
-  assert.equal(MIGRATIONS.at(-1).version, 8)
-  assert.match(MIGRATIONS.at(-1).sql, /request_key/)
-  assert.match(MIGRATIONS.at(-2).sql, /identity_assurance/)
-  assert.deepEqual(MIGRATIONS.at(-2).sql.match(/ADD COLUMN (channel|identity_assurance|auth_method|session_principal)/g)?.length, 4)
+test('schema is version 9 and ships the human-channel, request-key and deliverable migrations', () => {
+  assert.equal(SCHEMA_VERSION, 9)
+  assert.equal(MIGRATIONS.at(-1).version, 9)
+  assert.match(MIGRATIONS.at(-1).sql, /deliverable_versions/)
+  assert.match(MIGRATIONS.at(-2).sql, /request_key/)
+  assert.match(MIGRATIONS.at(-3).sql, /identity_assurance/)
+  assert.deepEqual(MIGRATIONS.at(-3).sql.match(/ADD COLUMN (channel|identity_assurance|auth_method|session_principal)/g)?.length, 4)
 })
 
 test('child budget keys resolve with defaults and hard limits, and the save API accepts them', async () => {
@@ -241,7 +242,7 @@ test('a v5 database migrates to the current schema with a backup and keeps old s
     const row = store.db.prepare('SELECT * FROM agent_search_runs WHERE search_id=?').get('search-old')
     assert.equal(JSON.parse(row.spent_json).searchRequests, 1)
     assert.equal(store.migration.from, 5)
-    assert.deepEqual(store.migration.applied, [6, 7, 8])
+    assert.deepEqual(store.migration.applied, [6, 7, 8, 9])
   } finally { store.close() }
 })
 

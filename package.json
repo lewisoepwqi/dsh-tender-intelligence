@@ -24,7 +24,9 @@
     "docs/INSTALL.md",
     "docs/architecture/domain-model.md",
     "docs/maintenance.md",
+    "spec/",
     "tools/verify-package.mjs",
+    "tools/verify-spec.mjs",
     "tools/legacy_excel.py",
     "cordis.patch.yml",
     "cordis.registry.patch.yml",
@@ -52,8 +54,9 @@
     "test:unit": "node --test tests/*.test.mjs",
     "test:integration": "node --test tests/integration/*.test.mjs",
     "probes": "node --test tests/probes/*.test.mjs",
+    "verify:spec": "node tools/verify-spec.mjs",
     "verify:package": "node tools/verify-package.mjs",
-    "check": "npm test && npm run probes && node --check src/plugin/index.mjs && node --check src/cli/main.mjs && npm run verify:package",
+    "check": "npm test && npm run probes && npm run verify:spec && node --check src/plugin/index.mjs && node --check src/cli/main.mjs && npm run verify:package",
     "pack:release": "npm run check && npm pack --pack-destination dist"
   },
   "dependencies": {

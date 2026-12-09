@@ -17,6 +17,7 @@ export const DANGEROUS_TOOLS = Object.freeze([
   'tender_search_source', 'tender_search_finish', 'tender_search_status',
   'tender_run_query', 'tender_fetch_page', 'tender_submit_extraction',
   'tender_propose_profile', 'tender_propose_source', 'tender_track_queue',
+  'tender_coverage', 'tender_deliverable_save', 'tender_deliverable_list', 'tender_deliverable_get',
 ])
 
 export const ALLOWED_BY_MODE = Object.freeze({

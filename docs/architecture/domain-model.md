@@ -23,6 +23,8 @@
 | `ReviewDecision` | 追加式人工决策记录；保存处理人、依据、时间、决策、撤销/更正关系，以及通道（`web_ui`/`cli_command`）、身份保证（`verified_human`/`agent_capable_channel`/`unverified`）、认证方式和会话 principal。Agent 不得写入。 |
 | `ConfigVersion` / `ConfigProposal` | 外置配置的不可变版本、草案、审批、应用、审计和回滚记录；不改变 Source/Profile/RulePack 的人工治理边界。 |
 | `ExportRecord` | 适配器、输出画像版本、业务对象、批次、哈希和交付状态；不同输出目标独立增量。 |
+| `Deliverable` / `DeliverableVersion` / `DeliverableRef` | 可版本化的客户简报/报告/清单；正文、内容哈希、引用对象、`client_ready` 预检和阻塞项。旧版本不可原地修改。 |
+| `CoverageReport` | 运行/来源覆盖、业务对象计数、证据核验、复核积压、Agent 派发用量、字段缺口和失败分类；不是业务准确率。 |
 
 ## 2. 金额与缺失
 
@@ -104,6 +106,14 @@
 - 聚合站只作线索，不能成为已验证事实；新网站只能进入 SourceCandidate。
 - 预算耗尽、访问失败、零结果和零新增分别报告，不得互相冒充。
 
-## 10. 与 OCDS 的关系
+## 10. 交付物与覆盖
+
+- 交付物按 `deliverables` → `deliverable_versions` → `deliverable_refs` 三层保存；正文是 Markdown，版本追加不覆盖历史。
+- 每个版本保存 `content_hash`、`client_ready` 和预检 JSON；预检检查引用存在、引用范围有可核验原文、无未处理复核；可选要求 `verified_human`。
+- Agent 只能保存草稿，不能设置发布状态或覆盖阻塞项；客户交付前仍需人工判断。
+- 覆盖报告分运行/来源、业务对象、证据核验、复核积压、Agent 用量、字段缺口和失败分类；准确率固定 `not_evaluated`，成本无账单依据时 `unknown/null`。
+- 缺口是研究/补证输入，不是失败；不得用“无结果”掩盖失败或未覆盖。
+
+## 11. 与 OCDS 的关系
 
 借鉴 release 不可变、record 汇总、lot 关联、award/contract 分段和 related process 思想。POC 不注册 OCID、不声称完整 OCDS 兼容；后续通过独立适配器输出并用官方工具验证。

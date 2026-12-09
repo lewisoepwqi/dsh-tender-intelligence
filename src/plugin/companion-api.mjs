@@ -28,6 +28,8 @@ import { getAgentSearchConfig, saveAgentSearchConfig } from '../core/agent-searc
 import { finishAgentSearch, getAgentSearchStatus, startAgentSearch } from '../core/search-loop.mjs'
 import { importVerifiedSnapshot } from '../core/snapshot-import.mjs'
 import { applyConfigImport, confirmExcelImport, previewConfigImport, previewExcelImport } from '../core/config-import.mjs'
+import { getDeliverable, listDeliverables, saveDeliverable } from '../core/deliverables.mjs'
+import { buildCoverageReport } from '../core/coverage.mjs'
 import { newId } from '../core/util.mjs'
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' }
@@ -120,6 +122,43 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
     const { store } = await getRuntime()
     const url = new URL(req.url ?? '/', 'http://localhost')
     return getAgentSearchStatus({ store, searchId: required(url.searchParams.get('searchId'), 'searchId') })
+  })
+
+  register('/api/tender/companion/coverage', 'GET', async (_body, req) => {
+    const { store, config } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return buildCoverageReport({ store, config, runId: url.searchParams.get('runId') || null })
+  })
+
+  register('/api/tender/companion/deliverables', 'GET', async (_body, req) => {
+    const { store } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return listDeliverables({ store, limit: Number(url.searchParams.get('limit')) || 20 })
+  })
+
+  register('/api/tender/companion/deliverables/detail', 'GET', async (_body, req) => {
+    const { store } = await getRuntime()
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    return getDeliverable({
+      store,
+      deliverableId: required(url.searchParams.get('id'), 'id'),
+      version: url.searchParams.get('version') ? Number(url.searchParams.get('version')) : null,
+    })
+  })
+
+  register('/api/tender/companion/deliverables/save', 'POST', async body => {
+    const { store } = await getRuntime()
+    return saveDeliverable({
+      store,
+      deliverableId: body.deliverableId ?? null,
+      title: required(body.title, 'title'),
+      kind: body.kind ?? 'brief',
+      contentMd: required(body.contentMd, 'contentMd'),
+      refs: Array.isArray(body.refs) ? body.refs : [],
+      createdBy: required(body.createdBy, 'createdBy'),
+      expectedVersion: body.expectedVersion ?? null,
+      requireVerifiedHuman: body.requireVerifiedHuman === true,
+    })
   })
 
   register('/api/tender/companion/agent-search/run', 'POST', async body => {

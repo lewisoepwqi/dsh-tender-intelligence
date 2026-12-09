@@ -137,6 +137,8 @@ tender_search_start
 
 ### 7.3 Schema v6
 
+> 本节保留 0.2.0 的设计基线。后续 v7–v9 依次增加人工决策通道、检索 requestKey/回执和交付物三表；当前版本见 `docs/STATUS.md`。
+
 新增表 `agent_search_delegations`：
 
 ```text
