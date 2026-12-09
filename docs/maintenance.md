@@ -2,7 +2,7 @@
 
 ## 配置和版本
 
-- 当前插件版本：`0.1.0`；`package.json` 与 `package-lock.json` 版本必须一致，`npm run check` 会校验。
+- 当前插件版本：`0.2.0`；`package.json` 与 `package-lock.json` 版本必须一致，`npm run check` 会校验。
 - 五类配置均需可读取；`loadConfig` 计算确定性 `configHash`，运行记录保存该哈希。
 - 配置校验覆盖必填、类型、枚举、数值边界、重复 ID 和跨文件引用；未知字段只告警，仍计入配置哈希。
 - `config/examples/` 是可移植示例；私有配置应放在 Git 忽略目录，不要提交。
@@ -22,7 +22,7 @@
 
 ## Schema 迁移与恢复
 
-- 当前 `SCHEMA_VERSION=5`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5 逐步迁移。
+- 当前 `SCHEMA_VERSION=6`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6 逐步迁移。
 - 每次迁移和 `PRAGMA user_version` 推进在同一个事务内；失败回滚，版本号不变。
 - 升级前对非空旧库执行 `VACUUM INTO <db>.bak-v<from>-<timestamp>` 备份，备份失败则停止迁移。备份不自动删除。
 - 数据库版本高于代码时拒绝打开，避免旧代码写坏新库。
@@ -30,6 +30,7 @@
 - 打开数据库时，没有有效租约但仍为 `running` 的运行会被标为 `interrupted`。租约过期被新任务接管时，旧 Agent 搜索也会同步为 `interrupted`。
 - v4 增加项目阶段、标包阶段、跟踪队列、非破坏性合并关系和 FTS5 trigram 全文索引。
 - v5 增加 Agent 检索运行、预算、消耗与 trace；估算 Token 不是供应商账单。
+- v6 增加子 Agent 派发记录；只保存提示词与结果的哈希，不保存提示词和正文。运行中的派发在检索中断或租约被接管时标为 `interrupted`。
 - 快照复用前会重新计算 SHA-256；损坏时返回 `SNAPSHOT_CORRUPT`，保留原文件供复核，不自动覆盖。
 
 ## 重放与恢复
@@ -63,7 +64,7 @@
 - 画像：`GET profiles`；`POST profiles/save|profiles/dictionaries|profiles/rollback|profiles/rematch`。
 - 项目库：`GET projects?filters=...`、`projects/detail?id=...`；`POST projects/merge|projects/split|projects/tracking|projects/export`。
 - Agent 预算：`GET agent-search/config`；`POST agent-search/config/save`。
-- Agent 检索：`POST agent-search/run` 创建 DSH Session 并排队；`GET agent-search/runs`、`agent-search/status?searchId=` 查看 trace。
+- Agent 检索：`POST agent-search/run` 创建 DSH Session 并排队；`GET agent-search/runs`、`agent-search/status?searchId=` 查看 trace。状态响应包含按角色汇总的子 Agent 派发、上报用量、缺失用量和 `reviewFailed`；页面据此提示未完成独立复核的运行。
 
 页面 `queued` 只表示任务进入 Session 收件箱，不代表执行完成。
 
@@ -95,6 +96,8 @@
 
 - 检索计划来自启用画像、已批准来源和跟踪队列；跟踪查询优先于新项目发现。
 - 每次查询必须记录改写原因；两轮无增益或预算耗尽停止。
+- 子 Agent 预算独立于文本估算：`maxChildSpawns`、`maxConcurrentChildren`、`maxChildTokens`；派发前预留，结算后累计上报用量，缺失记为未知而不是 0。
+- 截止线和硬停使用 `activation.dispose()`；`exec.signal` 只作协作式取消，不能作为唯一手段。
 - 抓取页面先写不可变 RawDocument；只有当前搜索抓取的文档才能提交抽取。
 - 每个非空字段必须带逐字 quote，并校验字段值与 quote 一致。
 - 聚合站只作线索，不能成为已验证事实；新网站只能进入 SourceCandidate。

@@ -12,8 +12,13 @@ import { makeId, normalizeWhitespace, nowIso } from './util.mjs'
 import { parseDateRaw } from './parsers/helpers.mjs'
 
 const fail = (code, message) => Object.assign(new Error(`${code}: ${message}`), { code })
-const DEFAULT_BUDGET = { maxSearchRequests: 6, maxDetailFetches: 12, maxIterations: 4, maxTokens: 20000, maxDurationSeconds: 300, trackingShare: 60 }
-const HARD_LIMITS = { maxSearchRequests: 20, maxDetailFetches: 50, maxIterations: 10, maxTokens: 100000, maxDurationSeconds: 900 }
+const DEFAULT_BUDGET = { maxSearchRequests: 6, maxDetailFetches: 12, maxIterations: 4, maxTokens: 20000, maxDurationSeconds: 300, trackingShare: 60, maxChildSpawns: 12, maxConcurrentChildren: 3, maxChildTokens: 120000 }
+const HARD_LIMITS = { maxSearchRequests: 20, maxDetailFetches: 50, maxIterations: 10, maxTokens: 100000, maxDurationSeconds: 900, maxChildSpawns: 40, maxConcurrentChildren: 6, maxChildTokens: 600000 }
+const ZERO_CHILD_USAGE = { inputTokens: 0, outputTokens: 0, totalTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, children: 0, missingUsageChildren: 0 }
+
+export function normalizeSpent(spent = {}) {
+  return { ...spent, childSpawns: spent.childSpawns ?? 0, childTokensReported: { ...ZERO_CHILD_USAGE, ...(spent.childTokensReported ?? {}) } }
+}
 
 function budgetFor(config, requested = {}) {
   const configured = config.rules?.agentSearch ?? {}
@@ -75,7 +80,7 @@ export function startAgentSearch({ store, config, actor, profileIds = [], projec
   const searchId = makeId('search', runId)
   const timestamp = nowIso()
   store.db.prepare(`INSERT INTO agent_search_runs(search_id,collection_run_id,status,budget_json,spent_json,trace_json,created_at,updated_at)
-    VALUES (?,?,'running',?,?,?,?,?)`).run(searchId, runId, JSON.stringify(resolvedBudget), JSON.stringify({ searchRequests: 0, detailFetches: 0, iterations: 0, tokensEstimated: 0, startedAt: timestamp }), '[]', timestamp, timestamp)
+    VALUES (?,?,'running',?,?,?,?,?)`).run(searchId, runId, JSON.stringify(resolvedBudget), JSON.stringify(normalizeSpent({ searchRequests: 0, detailFetches: 0, iterations: 0, tokensEstimated: 0, startedAt: timestamp })), '[]', timestamp, timestamp)
   const trackingItems = projectId ? [] : store.db.prepare(`SELECT q.lot_id,q.priority,q.next_expected_at,p.id AS project_id,p.project_name,p.project_number,l.current_stage
     FROM tracking_queue q JOIN lots l ON l.id=q.lot_id JOIN procurement_rounds r ON r.id=l.round_id JOIN projects p ON p.id=r.project_id
     WHERE q.status='active' AND p.merge_into_id IS NULL ORDER BY q.next_expected_at ASC,q.priority DESC LIMIT 10`).all()
@@ -186,14 +191,27 @@ function quoted(fields, name, { required = false } = {}) {
   return { value: field.value ?? null, quote: field.quote }
 }
 
+const AMOUNT_IN_TEXT = /(?:[￥¥]\s*[0-9][0-9,]*(?:\.[0-9]+)?(?:\s*(?:亿元|万元|元))?|[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:亿元|万元|元))/g
+
+// A quote may carry a label ("总中标金额…"); only one amount inside it must match.
+export function quoteContainsAmount(quote, normalizedCny) {
+  for (const match of String(quote ?? '').matchAll(AMOUNT_IN_TEXT)) {
+    try {
+      const parsed = parseMoney(match[0], { kind: 'amount' })
+      if (parsed.status === 'reported' && parsed.normalizedCny === normalizedCny) return true
+    } catch {}
+  }
+  return false
+}
+
 function validateFieldValue(name, field) {
   if (field.value == null) return
   const value = normalizeWhitespace(String(field.value))
   const quote = normalizeWhitespace(field.quote)
   if (['totalAmount', 'budget', 'ceiling', 'price'].includes(name)) {
-    const quotedMoney = parseMoney(quote, { kind: 'amount' })
-    const statedMoney = parseMoney(value, { kind: 'amount' })
-    if (quotedMoney.status !== 'reported' || statedMoney.status !== 'reported' || quotedMoney.normalizedCny !== statedMoney.normalizedCny) throw fail('AGENT_EXTRACTION_VALUE_QUOTE_MISMATCH', name)
+    let statedMoney
+    try { statedMoney = parseMoney(value, { kind: 'amount' }) } catch { throw fail('AGENT_EXTRACTION_VALUE_QUOTE_MISMATCH', name) }
+    if (statedMoney.status !== 'reported' || (!quote.includes(value) && !quoteContainsAmount(quote, statedMoney.normalizedCny))) throw fail('AGENT_EXTRACTION_VALUE_QUOTE_MISMATCH', name)
     return
   }
   if (name === 'publishedAt') {
@@ -304,14 +322,15 @@ export async function submitAgentExtraction({ store, config, searchId, rawDocume
 export function finishAgentSearch({ store, searchId, status = 'completed', reason = '' }) {
   const row = searchRow(store, searchId)
   if (!['completed', 'completed_with_errors', 'failed', 'interrupted'].includes(status)) throw fail('AGENT_SEARCH_STATUS_INVALID', status)
-  const spent = JSON.parse(row.spent_json)
+  const spent = normalizeSpent(JSON.parse(row.spent_json))
   const traceEntries = JSON.parse(row.trace_json)
-  const summary = { status, reason, searchRequests: spent.searchRequests, detailFetches: spent.detailFetches, iterations: spent.iterations, tokensEstimated: spent.tokensEstimated, trace: traceEntries }
+  const summary = { status, reason, searchRequests: spent.searchRequests, detailFetches: spent.detailFetches, iterations: spent.iterations, tokensEstimated: spent.tokensEstimated, childSpawns: spent.childSpawns, childTokensReported: spent.childTokensReported, trace: traceEntries }
   store.transaction(() => {
     const timestamp = nowIso()
     const run = store.db.prepare('SELECT started_at FROM collection_runs WHERE run_id=?').get(row.collection_run_id)
     const durationMs = run ? Math.max(0, Date.parse(timestamp) - Date.parse(run.started_at)) : null
     store.db.prepare('UPDATE agent_search_runs SET status=?,updated_at=? WHERE search_id=?').run(status, timestamp, searchId)
+    store.db.prepare("UPDATE agent_search_delegations SET status='interrupted', finished_at=? WHERE search_id=? AND status='running'").run(timestamp, searchId)
     store.db.prepare('UPDATE collection_runs SET status=?,finished_at=?,heartbeat_at=?,summary_json=?,error_json=?,metrics_json=? WHERE run_id=?')
       .run(status, timestamp, timestamp, JSON.stringify(summary), '[]', JSON.stringify({ durationMs, mode: 'agent_search', ...spent, costCny: null, tokenBasis: 'estimated_from_text_length_not_billing' }), row.collection_run_id)
     store.db.prepare('DELETE FROM task_leases WHERE run_id=?').run(row.collection_run_id)
@@ -343,5 +362,22 @@ export function getAgentSearchStatus({ store, searchId }) {
   if (!row) throw fail('AGENT_SEARCH_NOT_FOUND', searchId)
   const traceEntries = JSON.parse(row.trace_json)
   const plan = traceEntries.find(entry => entry.action === 'plan') ?? null
-  return { searchId, runId: row.collection_run_id, status: row.status, mode: plan?.mode ?? null, projectId: plan?.projectId ?? null, profileIds: plan?.profileIds ?? [], queries: plan?.queries ?? [], trackingItems: plan?.trackingItems ?? 0, budget: JSON.parse(row.budget_json), spent: JSON.parse(row.spent_json), trace: traceEntries }
+  return { searchId, runId: row.collection_run_id, status: row.status, mode: plan?.mode ?? null, projectId: plan?.projectId ?? null, profileIds: plan?.profileIds ?? [], queries: plan?.queries ?? [], trackingItems: plan?.trackingItems ?? 0, budget: JSON.parse(row.budget_json), spent: normalizeSpent(JSON.parse(row.spent_json)), trace: traceEntries, delegations: delegationSummary(store, searchId) }
+}
+
+function delegationSummary(store, searchId) {
+  const rows = store.db.prepare('SELECT delegation_id,role,child_session_id,preset,status,stop_reason,usage_json,error_json,started_at,finished_at FROM agent_search_delegations WHERE search_id=? ORDER BY started_at DESC LIMIT 10').all(searchId)
+    .map(row => ({ delegationId: row.delegation_id, role: row.role, childSessionId: row.child_session_id, preset: row.preset, status: row.status, stopReason: row.stop_reason, usage: row.usage_json ? JSON.parse(row.usage_json) : null, error: row.error_json ? JSON.parse(row.error_json) : null, startedAt: row.started_at, finishedAt: row.finished_at }))
+  const totals = store.db.prepare("SELECT role,status,COUNT(*) AS count,SUM(CASE WHEN usage_json IS NULL AND status!='running' THEN 1 ELSE 0 END) AS missing_usage,SUM(COALESCE(json_extract(usage_json,'$.totalTokens'),0)) AS tokens FROM agent_search_delegations WHERE search_id=? GROUP BY role,status").all(searchId)
+  const byRole = new Map()
+  for (const item of totals) {
+    const entry = byRole.get(item.role) ?? { role: item.role, total: 0, completed: 0, failed: 0, aborted: 0, interrupted: 0, running: 0, missingUsage: 0, totalTokens: 0 }
+    entry.total += item.count
+    entry[item.status] = (entry[item.status] ?? 0) + item.count
+    entry.missingUsage += item.missing_usage ?? 0
+    entry.totalTokens += item.tokens ?? 0
+    byRole.set(item.role, entry)
+  }
+  const reviewer = byRole.get('reviewer')
+  return { byRole: [...byRole.values()], recent: rows, reviewFailed: Boolean(reviewer && (reviewer.failed + reviewer.aborted + reviewer.interrupted) > 0) }
 }

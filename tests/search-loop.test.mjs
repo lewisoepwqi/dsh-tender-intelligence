@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadConfig } from '../src/core/config.mjs'
 import { openStore } from '../src/core/store.mjs'
-import { startAgentSearch, searchAgentSource, fetchAgentPage, submitAgentExtraction, finishAgentSearch, getAgentSearchStatus, proposeAgentSource } from '../src/core/search-loop.mjs'
+import { startAgentSearch, searchAgentSource, fetchAgentPage, submitAgentExtraction, finishAgentSearch, getAgentSearchStatus, proposeAgentSource, quoteContainsAmount } from '../src/core/search-loop.mjs'
 import { getAgentSearchConfig, saveAgentSearchConfig } from '../src/core/agent-search-config.mjs'
 import { initializeConfigStore } from '../src/core/config-proposals.mjs'
 
@@ -180,4 +180,12 @@ test('agent can propose but never enable a new source', async () => {
     assert.equal(result.requiresHumanApproval, true)
     assert.equal(store.get('source_candidates', 'id', result.candidateId).status, 'candidate')
   } finally { store.close() }
+})
+
+test('money quotes may carry labels but must contain the same amount', () => {
+  assert.equal(quoteContainsAmount('总中标金额￥105.300000 万元（人民币）', '1053000.00'), true)
+  assert.equal(quoteContainsAmount('中标金额：105.3万元', '1053000.00'), true)
+  assert.equal(quoteContainsAmount('预算 200 万元，限价 300 万元', '2000000.00'), true)
+  assert.equal(quoteContainsAmount('预算 200 万元，限价 300 万元', '1053000.00'), false)
+  assert.equal(quoteContainsAmount('2026001', '2026001.00'), false)
 })

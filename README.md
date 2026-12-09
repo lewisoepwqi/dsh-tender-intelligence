@@ -4,7 +4,7 @@
 
 插件把来源管理、业务画像、项目库、阶段跟踪和 Agent 迭代检索放在同一个工作台中。核心模型独立于 Excel、单一网站和具体行业：原始快照、字段证据、项目、采购轮次、标包、公告、投标、授标与合同分别保存。
 
-> 当前版本：`0.1.0`
+> 当前版本：`0.2.0`
 >
 > 已验证 DSH：`0.2.2-rc.5`
 >
@@ -113,7 +113,7 @@ node src/cli/main.mjs eval run --dataset eval/datasets/tender-eval-v1 \
 插件注册以下工具：
 
 - 基础：`tender_sources`、`tender_status`、`tender_run`、`tender_import_snapshot`、`tender_review_list`、`tender_semantic_review`
-- Agent 检索：`tender_search_start`、`tender_search_source`、`tender_fetch_page`、`tender_submit_extraction`、`tender_search_finish`、`tender_search_status`、`tender_track_queue`、`tender_propose_source`
+- Agent 检索：`tender_search_start`、`tender_search_source`、`tender_run_query`、`tender_fetch_page`、`tender_submit_extraction`、`tender_search_finish`、`tender_search_status`、`tender_track_queue`、`tender_propose_source`
 
 所有工具输出使用 lossless JSON。Agent 推断不会自动变成人工确认；人工决策通过 CLI 或认证页面写入。
 
@@ -127,7 +127,7 @@ DSH Plugins 页提供五个页签：
 4. 项目库
 5. Agent 检索
 
-Agent 检索任务在 DSH Session 中异步执行。页面显示 `queued` 只表示已进入 Session 收件箱，不代表执行完成；运行状态和 trace 需刷新查看。
+Agent 检索任务在 DSH Session 中异步执行。页面显示 `queued` 只表示已进入 Session 收件箱，不代表执行完成；运行状态和 trace 需刷新查看。运行详情同时显示子 Agent 的派发次数、按角色汇总的状态与上报用量；有页面未完成独立复核时会显示提示。
 
 ## 数据与迁移
 

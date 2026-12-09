@@ -14,6 +14,8 @@ import { assertAllowedUrl } from '../core/util.mjs'
 import { losslessStringify } from '../core/lossless-json.mjs'
 import { classifyFailure, emptyRunMetrics, exportRunObserved, recordSourceObservation } from '../core/metrics.mjs'
 import { registerCompanionApi } from './companion-api.mjs'
+import { createSubagentDispatch } from './dispatch.mjs'
+import { runQueryPipeline } from '../core/orchestration.mjs'
 import {
   fetchAgentPage,
   finishAgentSearch,
@@ -31,6 +33,7 @@ export const inject = ['tools', 'skills']
 const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
 const render = value => [{ type: 'text', text: losslessStringify(value) }]
 const objectSchema = { type: 'object' }
+const fail = (code, message) => Object.assign(new Error(`${code}: ${message}`), { code })
 
 function tool({ name, description, parameters = {}, required = [], execute }) {
   return {
@@ -47,6 +50,7 @@ export function apply(ctx, rawConfig = {}) {
   let runtime = null
   let runtimeKey = null
   let runtimeDataDir = null
+  let subagents = null
   const getDataDir = () => resolve(rawConfig.dataDir ?? process.env.TI_DATA_HOME ?? join(homedir(), '.local', 'share', 'dsh-tender-intelligence'))
   const getConfigStoreDir = () => resolve(rawConfig.configStore ?? join(getDataDir(), 'config-store'))
   const getRuntime = async () => {
@@ -82,6 +86,13 @@ export function apply(ctx, rawConfig = {}) {
   ctx.on('dispose', () => {
     runtime?.store.close()
     runtime = null
+    subagents = null
+  })
+
+  // Subagent delegation is optional: compositions without the service keep the
+  // single-agent tools and the pipeline tool reports SUBAGENTS_UNAVAILABLE.
+  ctx.inject(['subagents'], scope => {
+    subagents = scope.subagents
   })
 
   ctx.inject(['webServer', 'connection', 'sessionController'], scope => {
@@ -273,6 +284,31 @@ export function apply(ctx, rawConfig = {}) {
     execute: async args => {
       const { store } = await getRuntime()
       return finishAgentSearch({ store, searchId: args.searchId, status: args.status, reason: args.reason ?? '' })
+    },
+  }))
+
+  ctx.tools.register(tool({
+    name: 'tender_run_query',
+    description: 'Run one bounded query: search an approved source, triage candidates, fetch original pages, extract with per-field verbatim quotes in delegated subagents, submit, and independently review. Page text stays in child sessions and is never returned. Requires the host subagent service; otherwise use tender_search_source, tender_fetch_page and tender_submit_extraction.',
+    parameters: { searchId: { type: 'string' }, sourceId: { type: 'string' }, query: { type: 'string' }, reason: { type: 'string' }, maxPages: { type: 'integer', minimum: 1, maximum: 8 } },
+    required: ['searchId', 'sourceId', 'query', 'reason'],
+    execute: async (args, exec) => {
+      exec.signal.throwIfAborted()
+      if (!subagents) throw fail('SUBAGENTS_UNAVAILABLE', 'this composition has no subagent service; use the single-agent tools instead')
+      if (!exec.agent) throw fail('DELEGATION_PARENT_REQUIRED', 'the calling agent is unavailable')
+      const { store, config } = await getRuntime()
+      const profile = config.targetProfiles.profiles.find(item => item.enabled !== false) ?? null
+      const dispatch = createSubagentDispatch({ subagents, on: (...listenerArgs) => ctx.on(...listenerArgs) })
+      const result = await runQueryPipeline({
+        store, config, searchId: args.searchId, sourceId: args.sourceId, query: args.query, reason: args.reason, profile, maxPages: args.maxPages ?? 3,
+        search: request => searchAgentSource({ store, config, searchId: args.searchId, sourceId: request.sourceId, query: request.query, reason: request.reason, signal: exec.signal }),
+        fetchPage: request => fetchAgentPage({ store, config, searchId: args.searchId, sourceId: request.sourceId, url: request.url, signal: exec.signal }),
+        submit: request => submitAgentExtraction({ store, config, searchId: args.searchId, rawDocumentId: request.rawDocumentId, extraction: request.extraction }),
+        dispatch: task => dispatch({ ...task, parent: exec.agent }),
+        signal: exec.signal,
+      })
+      exec.signal.throwIfAborted()
+      return result
     },
   }))
 

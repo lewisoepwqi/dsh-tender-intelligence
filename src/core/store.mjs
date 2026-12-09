@@ -13,6 +13,7 @@ const TABLES = new Set([
   'notice_lots', 'notice_documents', 'bid_records', 'awards', 'contracts', 'evidence',
   'match_results', 'match_run_results', 'agent_reviews', 'review_items', 'review_decisions',
   'manual_records', 'source_candidates', 'entity_links', 'export_records', 'task_leases', 'tracking_queue', 'agent_search_runs',
+  'agent_search_delegations',
 ])
 
 const sha256 = content => createHash('sha256').update(content).digest('hex')
@@ -84,6 +85,15 @@ function leaseAlive(lease, now) {
 
 export function recoverInterruptedRuns(db, { now = () => new Date(), taskId } = {}) {
   const timestamp = now().toISOString()
+  const recovered = recoverRuns(db, { timestamp, taskId })
+  if (tableExists(db, 'agent_search_delegations')) {
+    db.prepare(`UPDATE agent_search_delegations SET status='interrupted', finished_at=? WHERE status='running'
+      AND search_id IN (SELECT search_id FROM agent_search_runs WHERE status!='running')`).run(timestamp)
+  }
+  return recovered
+}
+
+function recoverRuns(db, { timestamp, taskId }) {
   const clauses = ["status='running'"]
   const params = []
   if (taskId) {
@@ -95,7 +105,7 @@ export function recoverInterruptedRuns(db, { now = () => new Date(), taskId } = 
   for (const run of runs) {
     const lease = db.prepare('SELECT * FROM task_leases WHERE run_id=?').get(run.run_id)
       ?? db.prepare('SELECT * FROM task_leases WHERE task_id=?').get(run.task_id)
-    if (leaseAlive(lease, now())) continue
+    if (leaseAlive(lease, new Date(timestamp))) continue
     const errors = JSON.parse(run.error_json || '[]')
     errors.push({ code: 'RUN_INTERRUPTED_RECOVERED', message: `Run was still marked running without a live lease at ${timestamp}; rerun the task to reconcile.` })
     const summary = { ...JSON.parse(run.summary_json || '{}'), status: 'interrupted', interruptedRecoveredAt: timestamp }
@@ -120,6 +130,7 @@ function acquireLease(db, { taskId, runId, owner, now, leaseMs }) {
         JSON.stringify([{ code: 'RUN_LEASE_TAKEN_OVER', message: `Expired lease superseded by ${runId}` }]),
         existing.run_id)
     if (tableExists(db, 'agent_search_runs')) db.prepare("UPDATE agent_search_runs SET status='interrupted',updated_at=? WHERE collection_run_id=?").run(timestamp, existing.run_id)
+    if (tableExists(db, 'agent_search_delegations')) db.prepare("UPDATE agent_search_delegations SET status='interrupted', finished_at=? WHERE status='running' AND search_id IN (SELECT search_id FROM agent_search_runs WHERE collection_run_id=?)").run(timestamp, existing.run_id)
   }
   db.prepare(`INSERT INTO task_leases(task_id,run_id,owner,acquired_at,expires_at) VALUES (?,?,?,?,?)
     ON CONFLICT(task_id) DO UPDATE SET run_id=excluded.run_id, owner=excluded.owner, acquired_at=excluded.acquired_at, expires_at=excluded.expires_at`)
