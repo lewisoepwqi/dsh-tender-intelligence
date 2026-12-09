@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 7
+export const SCHEMA_VERSION = 8
 
 export const SCHEMA_V1_SQL = `
 CREATE TABLE IF NOT EXISTS sources (
@@ -408,6 +408,14 @@ ALTER TABLE review_decisions ADD COLUMN session_principal TEXT;
 CREATE INDEX IF NOT EXISTS review_decisions_item_assurance_idx ON review_decisions(review_item_id, identity_assurance);
 `
 
+export const SCHEMA_V8_SQL = `
+ALTER TABLE agent_search_runs ADD COLUMN request_key TEXT;
+ALTER TABLE agent_search_runs ADD COLUMN request_json TEXT;
+ALTER TABLE agent_search_runs ADD COLUMN receipt_json TEXT;
+ALTER TABLE agent_search_runs ADD COLUMN session_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS agent_search_runs_request_key_idx ON agent_search_runs(request_key) WHERE request_key IS NOT NULL;
+`
+
 export const MIGRATIONS = [
   { version: 1, name: 'baseline', sql: SCHEMA_V1_SQL },
   { version: 2, name: 'leases-recovery-and-human-decisions', sql: SCHEMA_V2_SQL },
@@ -416,4 +424,5 @@ export const MIGRATIONS = [
   { version: 5, name: 'agent-search-budget-and-trace', sql: SCHEMA_V5_SQL },
   { version: 6, name: 'agent-search-delegations', sql: SCHEMA_V6_SQL },
   { version: 7, name: 'human-decision-channel', sql: SCHEMA_V7_SQL },
+  { version: 8, name: 'agent-search-request-key', sql: SCHEMA_V8_SQL },
 ]

@@ -22,7 +22,7 @@
 
 ## Schema 迁移与恢复
 
-- 当前 `SCHEMA_VERSION=7`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6→v7 逐步迁移。
+- 当前 `SCHEMA_VERSION=8`。空库直接建到最新版本；旧库按 v1→v2→v3→v4→v5→v6→v7→v8 逐步迁移。
 - 每次迁移和 `PRAGMA user_version` 推进在同一个事务内；失败回滚，版本号不变。
 - 升级前对非空旧库执行 `VACUUM INTO <db>.bak-v<from>-<timestamp>` 备份，备份失败则停止迁移。备份不自动删除。
 - 数据库版本高于代码时拒绝打开，避免旧代码写坏新库。
@@ -32,6 +32,7 @@
 - v5 增加 Agent 检索运行、预算、消耗与 trace；估算 Token 不是供应商账单。
 - v6 增加子 Agent 派发记录；只保存提示词与结果的哈希，不保存提示词和正文。运行中的派发在检索中断或租约被接管时标为 `interrupted`。
 - v7 为人工决策增加 `channel`、`identity_assurance`、`auth_method`、`session_principal`；旧行保持 `unknown`/`unverified`，不回填。
+- v8 为 Agent 检索增加 `request_key`、`request_json`、`receipt_json`、`session_id`；`request_key` 非空时唯一，相同 key 的启动请求返回已有运行。
 - 快照复用前会重新计算 SHA-256；损坏时返回 `SNAPSHOT_CORRUPT`，保留原文件供复核，不自动覆盖。
 
 ## 重放与恢复
@@ -100,6 +101,7 @@
 ## Agent 检索
 
 - 检索计划来自启用画像、已批准来源和跟踪队列；跟踪查询优先于新项目发现。
+- 页面和 Agent 工具可用 `requestKey` 重试：相同 key 返回已有 `searchId`，不新建 run、不重复扣预算；完成/失败时写回执。表单变化或成功后应重置 key，主动发起新的相同检索。
 - 每次查询必须记录改写原因；两轮无增益或预算耗尽停止。
 - 子 Agent 预算独立于文本估算：`maxChildSpawns`、`maxConcurrentChildren`、`maxChildTokens`；派发前预留，结算后累计上报用量，缺失记为未知而不是 0。
 - 三个子角色由 `tender-searcher` / `tender-extractor` / `tender-reviewer` preset 承载；preset 内挂载 `dsh-tender-intelligence` 的 `mode` 守卫，使用 `ctx.tools.restrict` + `ctx.tools.guard` allowlist，只允许 `structured_output`。子会话不得拥有文件、shell、网络、再派发或 tender 业务工具。

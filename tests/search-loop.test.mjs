@@ -182,6 +182,39 @@ test('agent can propose but never enable a new source', async () => {
   } finally { store.close() }
 })
 
+test('a request key makes start idempotent and finish writes a receipt', async () => {
+  const { store, config } = await harness()
+  try {
+    const first = startAgentSearch({ store, config, actor: 'agent', requestKey: 'retry-key-0001' })
+    const second = startAgentSearch({ store, config, actor: 'agent', requestKey: 'retry-key-0001' })
+    assert.equal(second.searchId, first.searchId)
+    assert.equal(second.runId, first.runId)
+    assert.equal(second.idempotent, true)
+    assert.equal(store.count('agent_search_runs'), 1)
+    const finished = finishAgentSearch({ store, searchId: first.searchId, status: 'completed', reason: 'done' })
+    assert.equal(finished.receipt.status, 'completed')
+    assert.equal(finished.receipt.requestKey, 'retry-key-0001')
+    const status = getAgentSearchStatus({ store, searchId: first.searchId })
+    assert.equal(status.requestKey, 'retry-key-0001')
+    assert.equal(status.receipt.status, 'completed')
+    const replayed = startAgentSearch({ store, config, actor: 'agent', requestKey: 'retry-key-0001' })
+    assert.equal(replayed.status, 'completed')
+    assert.equal(replayed.idempotent, true)
+    const other = startAgentSearch({ store, config, actor: 'agent', requestKey: 'retry-key-0002' })
+    assert.notEqual(other.searchId, first.searchId)
+    assert.equal(other.idempotent, false)
+  } finally { store.close() }
+})
+
+test('request keys are bounded and invalid keys fail before any run is created', async () => {
+  const { store, config } = await harness()
+  try {
+    assert.throws(() => startAgentSearch({ store, config, actor: 'agent', requestKey: 'short' }), /AGENT_SEARCH_REQUEST_KEY_INVALID/)
+    assert.throws(() => startAgentSearch({ store, config, actor: 'agent', requestKey: 'x'.repeat(201) }), /AGENT_SEARCH_REQUEST_KEY_INVALID/)
+    assert.equal(store.count('agent_search_runs'), 0)
+  } finally { store.close() }
+})
+
 test('money quotes may carry labels but must contain the same amount', () => {
   assert.equal(quoteContainsAmount('总中标金额￥105.300000 万元（人民币）', '1053000.00'), true)
   assert.equal(quoteContainsAmount('中标金额：105.3万元', '1053000.00'), true)

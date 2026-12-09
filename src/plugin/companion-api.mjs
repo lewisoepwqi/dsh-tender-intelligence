@@ -113,7 +113,7 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
 
   register('/api/tender/companion/agent-search/runs', 'GET', async () => {
     const { store } = await getRuntime()
-    return { items: store.db.prepare('SELECT * FROM agent_search_runs ORDER BY created_at DESC LIMIT 20').all().map(row => ({ searchId: row.search_id, runId: row.collection_run_id, status: row.status, budget: JSON.parse(row.budget_json), spent: JSON.parse(row.spent_json), trace: JSON.parse(row.trace_json), createdAt: row.created_at })) }
+    return { items: store.db.prepare('SELECT * FROM agent_search_runs ORDER BY created_at DESC LIMIT 20').all().map(row => ({ searchId: row.search_id, runId: row.collection_run_id, status: row.status, requestKey: row.request_key ?? null, sessionId: row.session_id ?? null, receipt: row.receipt_json ? JSON.parse(row.receipt_json) : null, budget: JSON.parse(row.budget_json), spent: JSON.parse(row.spent_json), trace: JSON.parse(row.trace_json), createdAt: row.created_at })) }
   })
 
   register('/api/tender/companion/agent-search/status', 'GET', async (_body, req) => {
@@ -125,18 +125,32 @@ export function registerCompanionApi(ctx, { getRuntime, getConfigStoreDir, getSe
   register('/api/tender/companion/agent-search/run', 'POST', async body => {
     if (!getSessionController) throw Object.assign(new Error('session_unavailable'), { statusCode: 503, code: 'SESSION_UNAVAILABLE' })
     const { store, config } = await getRuntime()
-    const plan = startAgentSearch({ store, config, actor: required(body.actor, 'actor'), profileIds: Array.isArray(body.profileIds) ? body.profileIds : [], projectId: body.projectId ?? null, sourceIds: Array.isArray(body.sourceIds) ? body.sourceIds : [], mode: body.mode ?? 'discovery', budget: body.budget ?? {} })
+    const plan = startAgentSearch({
+      store,
+      config,
+      actor: required(body.actor, 'actor'),
+      profileIds: Array.isArray(body.profileIds) ? body.profileIds : [],
+      projectId: body.projectId ?? null,
+      sourceIds: Array.isArray(body.sourceIds) ? body.sourceIds : [],
+      mode: body.mode ?? 'discovery',
+      budget: body.budget ?? {},
+      requestKey: body.requestKey ?? null,
+    })
+    if (plan.idempotent && (plan.sessionId || plan.status !== 'running')) {
+      return { ...plan, status: plan.status ?? 'completed' }
+    }
     const controller = getSessionController()
     let session
     try {
       session = await controller.create({ cwd: packageRoot, agentPreset: 'tender-lead' })
       const prompt = `继续已有的招投标 Agent 检索运行 searchId=${plan.searchId}。先调用 tender_search_status 读取预算和 trace，再按 tender-intelligence skill 执行。本次模式=${plan.mode}，项目=${plan.projectId ?? '无'}，允许来源=${plan.sources.map(source => source.id).join(',')}，计划查询=${JSON.stringify(plan.queries)}。${plan.mode === 'project' ? '只围绕该项目补充后续阶段和原始信息，不做无关项目发现。' : '优先检索跟踪中的项目后续公告，再发现新项目。'}每个查询调用一次 tender_run_query，并写明改写原因；两轮无增益或预算耗尽即停止。只有 tender_run_query 返回 SUBAGENTS_UNAVAILABLE 时，才改用 tender_search_source、tender_fetch_page 和 tender_submit_extraction。最后调用 tender_search_finish。不要创建定时任务或外部通知。`
       await controller.prompt({ requestId: newId('web-search'), sessionId: session.sessionId, mode: 'queue', content: [{ type: 'text', text: prompt }] }, new AbortController().signal)
+      store.db.prepare('UPDATE agent_search_runs SET session_id=?,updated_at=? WHERE search_id=?').run(session.sessionId, new Date().toISOString(), plan.searchId)
     } catch (error) {
       finishAgentSearch({ store, searchId: plan.searchId, status: 'failed', reason: error.message })
       throw error
     }
-    return { ...plan, sessionId: session.sessionId, status: 'queued' }
+    return { ...plan, sessionId: session.sessionId, status: 'queued', idempotent: plan.idempotent === true }
   })
 
   register('/api/tender/companion/projects', 'GET', async (_body, req) => {

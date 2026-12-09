@@ -202,6 +202,7 @@ window.__ModuleLoader__.load({
       const [selected, setSelected] = React.useState(null)
       const [statusLoading, setStatusLoading] = React.useState(false)
       const [statusError, setStatusError] = React.useState('')
+      const requestKeyRef = React.useRef({ signature: '', key: '' })
 
       const loadConfig = async () => {
         setConfigLoading(true); setConfigError('')
@@ -243,11 +244,17 @@ window.__ModuleLoader__.load({
       const submit = async event => {
         event?.preventDefault()
         setSubmitting(true); setSubmitError(''); setQueued(null)
+        const payload = {
+          actor: actor.trim(), mode, profileIds, sourceIds, budget: {},
+          ...(mode === 'project' ? { projectId: projectId.trim() } : {}),
+        }
+        const signature = JSON.stringify(payload)
+        if (!requestKeyRef.current.key || requestKeyRef.current.signature !== signature) {
+          requestKeyRef.current = { signature, key: `web-${Date.now()}-${Math.random().toString(36).slice(2, 10)}` }
+        }
         try {
-          const value = await api('agent-search/run', {
-            actor: actor.trim(), mode, profileIds, sourceIds, budget: {},
-            ...(mode === 'project' ? { projectId: projectId.trim() } : {}),
-          })
+          const value = await api('agent-search/run', { ...payload, requestKey: requestKeyRef.current.key })
+          requestKeyRef.current = { signature: '', key: '' }
           setQueued(value)
           setSelectedId(value.searchId)
           setSelected({ ...value, spent: value.spent ?? {} })

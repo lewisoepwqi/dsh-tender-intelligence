@@ -5,7 +5,7 @@
 1. [README.md](../README.md)：项目定位、能力、工具列表和最短安装路径。
 2. [STATUS.md](STATUS.md)：当前版本、Schema、验证状态、限制和发布状态。
 3. [architecture/domain-model.md](architecture/domain-model.md)：Project / Round / Lot / Notice / Bid / Award / Evidence 的边界与不变量。
-4. [adr/](adr/)：架构决策记录。先读 0002（安全与治理）、0003（迁移与租约）、0006（工作台治理）、0007（子 Agent 编排）、0008（人工决策通道）、0009（角色隔离）。
+4. [adr/](adr/)：架构决策记录。先读 0002（安全与治理）、0003（迁移与租约）、0006（工作台治理）、0007（子 Agent 编排）、0008（人工决策通道）、0009（角色隔离）、0010（检索幂等）。
 5. [maintenance.md](maintenance.md)：运行、迁移、恢复、Host API 和故障处置。
 6. [VALIDATION.md](VALIDATION.md)：自动测试、真实 DSH 验证和评估口径。
 7. [INSTALL.md](INSTALL.md)：DSH 插件安装、升级、回滚和故障排查。

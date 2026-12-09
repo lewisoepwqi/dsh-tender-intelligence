@@ -220,13 +220,13 @@ export function apply(ctx, rawConfig = {}) {
 
   ctx.tools.register(tool({
     name: 'tender_search_start',
-    description: 'Start a bounded Agent search run from enabled profiles, approved sources and the prioritized tracking queue. Returns a searchId used by all subsequent search tools.',
-    parameters: { profileIds: { type: 'array', items: { type: 'string' } }, projectId: { type: 'string' }, sourceIds: { type: 'array', items: { type: 'string' } }, mode: { type: 'string', enum: ['discovery', 'tracking', 'project'] }, budget: { type: 'object', free: true } },
+    description: 'Start a bounded Agent search run from enabled profiles, approved sources and the prioritized tracking queue. Returns a searchId used by all subsequent search tools. Pass the same requestKey when retrying a request so it returns the existing run instead of writing a duplicate.',
+    parameters: { profileIds: { type: 'array', items: { type: 'string' } }, projectId: { type: 'string' }, sourceIds: { type: 'array', items: { type: 'string' } }, mode: { type: 'string', enum: ['discovery', 'tracking', 'project'] }, budget: { type: 'object', free: true }, requestKey: { type: 'string', description: 'Stable client retry key, 8..200 characters.' } },
     required: [],
     execute: async (args, exec) => {
       exec.signal.throwIfAborted()
       const { store, config } = await getRuntime()
-      return startAgentSearch({ store, config, actor: 'dsh_agent', profileIds: args.profileIds ?? [], projectId: args.projectId ?? null, sourceIds: args.sourceIds ?? [], mode: args.mode ?? 'discovery', budget: args.budget ?? {} })
+      return startAgentSearch({ store, config, actor: 'dsh_agent', profileIds: args.profileIds ?? [], projectId: args.projectId ?? null, sourceIds: args.sourceIds ?? [], mode: args.mode ?? 'discovery', budget: args.budget ?? {}, requestKey: args.requestKey ?? null })
     },
   }))
 

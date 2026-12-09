@@ -132,12 +132,19 @@ test('the companion search route creates sessions with the tender-lead preset', 
   })
   try {
     const route = routes.get('/api/tender/companion/agent-search/run')
-    const body = JSON.stringify({ actor: 'tester', mode: 'discovery' })
-    const req = { method: 'POST', headers: { 'content-type': 'application/json', 'x-dsh-tender-request': '1' }, async *[Symbol.asyncIterator]() { yield body } }
+    const body = JSON.stringify({ actor: 'tester', mode: 'discovery', requestKey: 'web-test-0001' })
+    const makeRequest = () => ({ method: 'POST', headers: { 'content-type': 'application/json', 'x-dsh-tender-request': '1' }, async *[Symbol.asyncIterator]() { yield body } })
     const res = responseRecorder()
-    await route.handler(req, res)
+    await route.handler(makeRequest(), res)
     assert.equal(res.status, 200)
     assert.equal(created.length, 1)
     assert.equal(created[0].agentPreset, 'tender-lead')
+    assert.equal(res.body.value.status, 'queued')
+    const replay = responseRecorder()
+    await route.handler(makeRequest(), replay)
+    assert.equal(replay.status, 200)
+    assert.equal(created.length, 1)
+    assert.equal(replay.body.value.searchId, res.body.value.searchId)
+    assert.equal(replay.body.value.idempotent, true)
   } finally { store.close() }
 })

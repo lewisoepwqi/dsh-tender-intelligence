@@ -28,6 +28,8 @@ npm run check
 - 画像提案待批准、快照上传的来源/域名/大小校验、YAML 差异预览与版本冲突、Excel canonical 预览与确认。
 - 人工决策通道分级：页面写 `web_ui` + `agent_capable_channel`；只有本地 TTY + 确认码写 `verified_human`；Agent 通道被拒绝；旧决策保持 `unknown`/`unverified`。
 - 角色隔离：三个子预设都挂载 `mode` 守卫；allowlist 只允许 `structured_output`；`bash`/文件/网络/再派发/tender 业务工具被拒绝；角色模式不注册业务工具；缺 `skills` 服务不影响守卫挂载。
+- 检索幂等：相同 `requestKey` 返回同一 `searchId`/`runId`，不新建运行；完成写回执；非法 key 在创建运行前拒绝；页面重复提交只创建一次 DSH Session。
+- 迁移：v5→v8 自动备份并保留旧搜索行；`review_decisions` 与 `agent_search_runs` 新列存在。
 
 ## 真实 DSH Agent
 

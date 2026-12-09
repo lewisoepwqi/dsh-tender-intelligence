@@ -96,7 +96,7 @@
 
 ## 9. Agent 检索运行
 
-- `AgentSearchRun` 保存 `searchId`、关联 CollectionRun、预算、消耗和逐轮 trace；不把估算 Token 当账单。
+- `AgentSearchRun` 保存 `searchId`、关联 CollectionRun、预算、消耗和逐轮 trace；不把估算 Token 当账单。可选的 `requestKey` 是客户端重试键，相同 key 返回同一条运行；`request_json` 保存首次计划，`receipt_json` 保存完成/失败回执，`session_id` 关联页面创建的 DSH 会话。
 - `AgentSearchDelegation` 记录一次子 Agent 派发：角色、预设、子会话 id、状态、停止原因、提示词与结果哈希、上报用量；不保存提示词和页面正文。
 - 三个子角色各自使用独立 preset，并在 preset 内挂载 `mode` 守卫：`ctx.tools.restrict` + `ctx.tools.guard` allowlist，只允许 `structured_output`；子会话不得拥有文件、shell、网络、再派发或 tender 业务工具。角色守卫是纵深防御，不替代核心参数、证据和预算校验。
 - 检索计划来自启用画像、已批准来源和跟踪队列；每次查询必须记录改写原因。
